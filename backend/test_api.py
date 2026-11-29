@@ -1,6 +1,7 @@
 """
-Automated Integration Test Suite for BreatheSafe AI
-Validates all backend API endpoints, error handling, rate limiting, and static serving.
+Automated Comprehensive Test Suite for BreatheSafe AI
+Validates all backend API endpoints, error handling, input validation,
+security headers, caching mechanisms, rate limiting, and static asset serving.
 """
 
 import sys
@@ -56,7 +57,7 @@ class BreatheSafeAITestCase(unittest.TestCase):
         # Empty query
         res_empty = self.app.get("/api/geocoding/search?q=")
         self.assertEqual(res_empty.status_code, 400)
-        print("✓ /api/geocoding/search empty query properly validated")
+        print("✓ /api/geocoding/search empty query properly validated (HTTP 400)")
 
     def test_04_air_quality(self):
         """Test /api/air-quality with New Delhi coordinates"""
@@ -72,10 +73,19 @@ class BreatheSafeAITestCase(unittest.TestCase):
         print(f"✓ /api/air-quality fetched successfully. US AQI: {data['indices']['us_aqi']}, Dominant: {data['indices']['dominant_pollutant']}")
 
     def test_05_air_quality_invalid_coords(self):
-        """Test coordinates validation"""
-        res = self.app.get("/api/air-quality?latitude=999&longitude=999")
-        self.assertEqual(res.status_code, 400)
-        print("✓ /api/air-quality out-of-bounds coordinates correctly rejected (HTTP 400)")
+        """Test coordinates validation for out-of-bounds, NaN, and missing parameters"""
+        # Out of bounds latitude
+        res_oob = self.app.get("/api/air-quality?latitude=999&longitude=999")
+        self.assertEqual(res_oob.status_code, 400)
+
+        # Non-numeric latitude
+        res_nan = self.app.get("/api/air-quality?latitude=abc&longitude=80.0")
+        self.assertEqual(res_nan.status_code, 400)
+
+        # Missing longitude
+        res_missing = self.app.get("/api/air-quality?latitude=13.08")
+        self.assertEqual(res_missing.status_code, 400)
+        print("✓ /api/air-quality coordinate validation rejected all malformed inputs")
 
     def test_06_ai_chat_fallback(self):
         """Test /api/ai/chat with rule-based fallback and prompt processing"""
@@ -97,8 +107,7 @@ class BreatheSafeAITestCase(unittest.TestCase):
         data = res.get_json()
         self.assertIn("reply", data)
         self.assertTrue(len(data["reply"]) > 20)
-        print("✓ /api/ai/chat returned grounded environmental guidance:")
-        print("   Preview:", data["reply"][:120].replace("\n", " "), "...")
+        print("✓ /api/ai/chat returned grounded environmental guidance")
 
     def test_07_ai_recommendations(self):
         """Test /api/ai/recommendations structured output"""
@@ -118,7 +127,7 @@ class BreatheSafeAITestCase(unittest.TestCase):
         self.assertIn("action", rec0)
         self.assertIn("reason", rec0)
         self.assertIn("benefit", rec0)
-        print(f"✓ /api/ai/recommendations returned {len(data['recommendations'])} structured cards. Category: {rec0.get('category')}")
+        print(f"✓ /api/ai/recommendations returned {len(data['recommendations'])} structured cards")
 
     def test_08_eco_calculator(self):
         """Test /api/eco/calculate emissions calculations"""
@@ -133,7 +142,7 @@ class BreatheSafeAITestCase(unittest.TestCase):
         self.assertIn("emissionsAvoidedKg", data)
         self.assertIn("treeDaysEquivalent", data)
         self.assertGreater(data["emissionsAvoidedKg"], 0)
-        print(f"✓ /api/eco/calculate: 20 km trip by metro avoids {data['emissionsAvoidedKg']} kg CO2 ({data['treeDaysEquivalent']} tree-days)")
+        print(f"✓ /api/eco/calculate: 20 km trip by metro avoids {data['emissionsAvoidedKg']} kg CO2")
 
     def test_09_community_endpoints(self):
         """Test community challenges and leaderboard"""
@@ -148,7 +157,96 @@ class BreatheSafeAITestCase(unittest.TestCase):
         l_data = l_res.get_json()
         self.assertIn("leaderboard", l_data)
         self.assertTrue(len(l_data["leaderboard"]) >= 5)
-        print(f"✓ Community endpoints verified: {len(c_data['challenges'])} challenges, {len(l_data['leaderboard'])} leaderboard entries")
+        print(f"✓ Community endpoints verified ({len(c_data['challenges'])} challenges, {len(l_data['leaderboard'])} entries)")
+
+    def test_10_security_headers(self):
+        """Verify OWASP defensive headers are set on responses"""
+        res = self.app.get("/api/health")
+        headers = res.headers
+        self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(headers.get("X-Frame-Options"), "SAMEORIGIN")
+        self.assertEqual(headers.get("X-XSS-Protection"), "1; mode=block")
+        self.assertEqual(headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+        self.assertIn("geolocation", headers.get("Permissions-Policy", ""))
+        print("✓ All 5 OWASP defensive security headers verified")
+
+    def test_11_air_quality_cache(self):
+        """Verify server-side TTL caching for air quality requests"""
+        lat, lon = 13.0827, 80.2707
+        res1 = self.app.get(f"/api/air-quality?latitude={lat}&longitude={lon}")
+        self.assertEqual(res1.status_code, 200)
+        data1 = res1.get_json()
+        self.assertFalse(data1.get("metadata", {}).get("cached", False))
+
+        # Repeated request with same coordinates should hit server cache
+        res2 = self.app.get(f"/api/air-quality?latitude={lat}&longitude={lon}")
+        self.assertEqual(res2.status_code, 200)
+        data2 = res2.get_json()
+        self.assertTrue(data2.get("cached", False) or data2.get("metadata", {}).get("cached", False))
+        print("✓ Air quality server TTL cache hit confirmed (cached: True)")
+
+    def test_12_geocoding_cache(self):
+        """Verify server-side TTL caching for geocoding queries"""
+        res1 = self.app.get("/api/geocoding/search?q=Berlin")
+        self.assertEqual(res1.status_code, 200)
+        data1 = res1.get_json()
+        self.assertFalse(data1.get("cached", False))
+
+        res2 = self.app.get("/api/geocoding/search?q=Berlin")
+        self.assertEqual(res2.status_code, 200)
+        data2 = res2.get_json()
+        self.assertTrue(data2.get("cached", False))
+        print("✓ Geocoding search server TTL cache hit confirmed (cached: True)")
+
+    def test_13_eco_calculator_validation(self):
+        """Verify strict mode and parameter validation on eco calculator"""
+        # Invalid transport mode
+        res_bad_mode = self.app.post("/api/eco/calculate", json={
+            "distanceKm": 10.0,
+            "transportMode": "teleportation"
+        })
+        self.assertEqual(res_bad_mode.status_code, 400)
+
+        # Negative distance
+        res_neg = self.app.post("/api/eco/calculate", json={
+            "distanceKm": -15.0,
+            "transportMode": "bus"
+        })
+        self.assertEqual(res_neg.status_code, 400)
+
+        # Distance exceeding upper sanity limit
+        res_huge = self.app.post("/api/eco/calculate", json={
+            "distanceKm": 999999.0,
+            "transportMode": "bus"
+        })
+        self.assertEqual(res_huge.status_code, 400)
+        print("✓ Eco calculator whitelist and bounds validations strictly enforced")
+
+    def test_14_chat_input_validation(self):
+        """Verify chat input validation rejects empty and oversized payloads"""
+        # Empty message
+        res_empty = self.app.post("/api/ai/chat", json={"message": "   "})
+        self.assertEqual(res_empty.status_code, 400)
+
+        # Oversized message (> 1500 chars)
+        res_huge = self.app.post("/api/ai/chat", json={"message": "A" * 1501})
+        self.assertEqual(res_huge.status_code, 400)
+        print("✓ AI chat input length validation verified")
+
+    def test_15_error_handlers(self):
+        """Verify customized JSON error handlers for 404 Not Found and 405 Method Not Allowed"""
+        # 404 on API route
+        res_404 = self.app.get("/api/nonexistent-route-for-testing")
+        self.assertEqual(res_404.status_code, 404)
+        data_404 = res_404.get_json()
+        self.assertIn("error", data_404)
+
+        # 405 on POST to GET-only route
+        res_405 = self.app.post("/api/health")
+        self.assertEqual(res_405.status_code, 405)
+        data_405 = res_405.get_json()
+        self.assertIn("error", data_405)
+        print("✓ API error handlers (404, 405) return structured JSON responses")
 
 if __name__ == "__main__":
     unittest.main()

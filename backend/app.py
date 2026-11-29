@@ -1,6 +1,6 @@
 """
 BreatheSafe AI - Backend Application
-Flask REST API for Environmental Intelligence, Air Quality Forecasts,
+Production-Ready Flask REST API for Environmental Intelligence, Air Quality Forecasts,
 Gemini AI Assistant, and Eco Impact Calculations.
 """
 
@@ -8,13 +8,18 @@ import os
 import re
 import json
 import time
+import math
 import logging
+import threading
 from datetime import datetime, timezone
 from functools import wraps
+
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 # Load environment variables
 load_dotenv()
@@ -28,6 +33,11 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.abspath(os.path.join(CURRENT_DIR, "..", "frontend"))
 
 app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
+
+# Maximum request body size: 1MB to prevent memory exhaustion DOS
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
+
+# CORS setup
 CORS(app)
 
 # Configuration
@@ -47,28 +57,125 @@ if GEMINI_API_KEY:
     except Exception as e:
         logger.warning(f"Could not initialize Google GenAI SDK: {e}")
 
-# Simple in-memory rate limiting dictionary {ip: [timestamps]}
+# ---------------------------------------------------------
+# Connection Pooling & HTTP Session with Retries
+# ---------------------------------------------------------
+http_session = requests.Session()
+retries = Retry(
+    total=2,
+    backoff_factor=0.3,
+    status_forcelist=[500, 502, 503, 504],
+    raise_on_status=False
+)
+adapter = HTTPAdapter(pool_connections=20, pool_maxsize=20, max_retries=retries)
+http_session.mount("https://", adapter)
+http_session.mount("http://", adapter)
+
+# ---------------------------------------------------------
+# High-Performance In-Memory TTL Cache
+# ---------------------------------------------------------
+class TTLCache:
+    """Thread-safe, bounded in-memory cache with time-to-live expiration."""
+    def __init__(self, maxsize=256, ttl_seconds=300):
+        self.maxsize = maxsize
+        self.ttl = ttl_seconds
+        self.cache = {}
+        self.lock = threading.Lock()
+
+    def get(self, key):
+        now = time.time()
+        with self.lock:
+            if key in self.cache:
+                val, expiry = self.cache[key]
+                if now < expiry:
+                    return val
+                del self.cache[key]
+        return None
+
+    def set(self, key, value):
+        now = time.time()
+        with self.lock:
+            if len(self.cache) >= self.maxsize:
+                # Evict expired or oldest items
+                expired_keys = [k for k, (_, exp) in self.cache.items() if now >= exp]
+                for k in expired_keys:
+                    del self.cache[k]
+                if len(self.cache) >= self.maxsize:
+                    # Remove first inserted item
+                    first_key = next(iter(self.cache))
+                    del self.cache[first_key]
+            self.cache[key] = (value, now + self.ttl)
+
+    def clear(self):
+        with self.lock:
+            self.cache.clear()
+
+# Cache instances
+air_quality_cache = TTLCache(maxsize=128, ttl_seconds=300)    # 5-minute TTL for atmospheric grids
+geocoding_cache = TTLCache(maxsize=256, ttl_seconds=600)      # 10-minute TTL for city searches
+
+# ---------------------------------------------------------
+# Thread-Safe Rate Limiter with Automatic Stale Pruning
+# ---------------------------------------------------------
 RATE_LIMITS = {}
+RATE_LIMIT_LOCK = threading.Lock()
 RATE_LIMIT_MAX_REQUESTS = 60
 RATE_LIMIT_WINDOW = 60  # seconds
+LAST_CLEANUP = time.time()
 
 def rate_limit(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        global LAST_CLEANUP
         client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
         now = time.time()
-        requests_list = RATE_LIMITS.get(client_ip, [])
-        # Filter requests within window
-        requests_list = [t for t in requests_list if now - t < RATE_LIMIT_WINDOW]
-        if len(requests_list) >= RATE_LIMIT_MAX_REQUESTS:
-            return jsonify({
-                "error": "Rate limit exceeded. Please wait a moment before sending more requests.",
-                "status": "rate_limited"
-            }), 429
-        requests_list.append(now)
-        RATE_LIMITS[client_ip] = requests_list
+
+        with RATE_LIMIT_LOCK:
+            # Periodic cleanup of inactive IPs every 2 minutes
+            if now - LAST_CLEANUP > 120:
+                expired_ips = [ip for ip, reqs in RATE_LIMITS.items() if not reqs or now - reqs[-1] > RATE_LIMIT_WINDOW]
+                for ip in expired_ips:
+                    del RATE_LIMITS[ip]
+                LAST_CLEANUP = now
+
+            requests_list = RATE_LIMITS.get(client_ip, [])
+            requests_list = [t for t in requests_list if now - t < RATE_LIMIT_WINDOW]
+
+            if len(requests_list) >= RATE_LIMIT_MAX_REQUESTS:
+                resp = jsonify({
+                    "error": "Rate limit exceeded. Please wait a moment before sending more requests.",
+                    "status": "rate_limited",
+                    "retry_after_seconds": RATE_LIMIT_WINDOW
+                })
+                resp.status_code = 429
+                resp.headers["Retry-After"] = str(RATE_LIMIT_WINDOW)
+                return resp
+
+            requests_list.append(now)
+            RATE_LIMITS[client_ip] = requests_list
+
         return f(*args, **kwargs)
     return decorated_function
+
+# ---------------------------------------------------------
+# OWASP Security Headers Hook
+# ---------------------------------------------------------
+@app.after_request
+def apply_security_headers(response):
+    """Enforce modern OWASP defensive security and caching headers."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(self)"
+
+    # Add caching directive for static assets
+    if request.path.endswith((".css", ".js", ".png", ".jpg", ".svg", ".ico", ".woff2")):
+        response.headers["Cache-Control"] = "public, max-age=86400"
+    elif request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+
+    return response
 
 # ---------------------------------------------------------
 # Helper Functions: AQI & Scientific Calculations
@@ -76,7 +183,7 @@ def rate_limit(f):
 
 def categorize_us_aqi(aqi):
     """Categorize US EPA AQI into standard color codes and descriptive levels."""
-    if aqi is None:
+    if aqi is None or not isinstance(aqi, (int, float)) or math.isnan(aqi):
         return {
             "level": "Unknown",
             "color": "#94A3B8",
@@ -136,7 +243,7 @@ def categorize_us_aqi(aqi):
 
 def categorize_european_aqi(aqi):
     """Categorize European Air Quality Index (1-5 or 1-100 scale)."""
-    if aqi is None:
+    if aqi is None or not isinstance(aqi, (int, float)) or math.isnan(aqi):
         return "Unknown"
     if aqi <= 20:
         return "Very Good"
@@ -176,9 +283,13 @@ def index():
 
 @app.route("/<path:path>")
 def serve_static(path):
-    """Serve static frontend files (CSS, JS, images)."""
-    if os.path.exists(os.path.join(FRONTEND_DIR, path)):
-        return send_from_directory(FRONTEND_DIR, path)
+    """Serve static frontend files (CSS, JS, images). Safe path checking."""
+    safe_path = os.path.normpath(path)
+    if safe_path.startswith("..") or os.path.isabs(safe_path):
+        return jsonify({"error": "Invalid file path"}), 400
+    target_file = os.path.join(FRONTEND_DIR, safe_path)
+    if os.path.isfile(target_file):
+        return send_from_directory(FRONTEND_DIR, safe_path)
     return send_from_directory(FRONTEND_DIR, "index.html")
 
 # ---------------------------------------------------------
@@ -193,7 +304,7 @@ def health_check():
     return jsonify({
         "status": "online",
         "service": "BreatheSafe AI API",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "gemini": {
             "configured": has_gemini,
@@ -206,6 +317,10 @@ def health_check():
         "apis": {
             "openMeteoAirQuality": "operational",
             "openMeteoGeocoding": "operational"
+        },
+        "cache": {
+            "airQualityCachedEntries": len(air_quality_cache.cache),
+            "geocodingCachedEntries": len(geocoding_cache.cache)
         }
     })
 
@@ -217,14 +332,21 @@ def health_check():
 @rate_limit
 def geocoding_search():
     """
-    Search for cities and coordinates using Open-Meteo Geocoding API.
-    Does not require API keys.
+    Search for cities and coordinates using Open-Meteo Geocoding API with caching.
     """
     query = request.args.get("q", "").strip()
     if not query:
         return jsonify({"error": "Query parameter 'q' is required", "results": []}), 400
+
+    # Sanitize and limit query length to prevent abusive requests
+    query = re.sub(r"[^\w\s\-,.]", "", query, flags=re.UNICODE)[:100].strip()
     if len(query) < 2:
         return jsonify({"results": []})
+
+    cache_key = query.lower()
+    cached = geocoding_cache.get(cache_key)
+    if cached is not None:
+        return jsonify({"results": cached, "cached": True})
 
     url = "https://geocoding-api.open-meteo.com/v1/search"
     params = {
@@ -235,7 +357,7 @@ def geocoding_search():
     }
 
     try:
-        res = requests.get(url, params=params, timeout=5)
+        res = http_session.get(url, params=params, timeout=5)
         res.raise_for_status()
         data = res.json()
         raw_results = data.get("results", [])
@@ -259,7 +381,8 @@ def geocoding_search():
                 "longitude": lon,
                 "timezone": tz
             })
-        return jsonify({"results": formatted})
+        geocoding_cache.set(cache_key, formatted)
+        return jsonify({"results": formatted, "cached": False})
     except requests.exceptions.RequestException as e:
         logger.error(f"Geocoding request failed: {e}")
         return jsonify({"error": "Failed to query geocoding service", "details": str(e), "results": []}), 502
@@ -272,8 +395,8 @@ def geocoding_search():
 @rate_limit
 def get_air_quality():
     """
-    Fetch comprehensive atmospheric air quality data from Open-Meteo Air Quality API
-    and ambient meteorological conditions from Open-Meteo Weather API.
+    Fetch atmospheric air quality from Open-Meteo Air Quality API
+    and ambient meteorological conditions from Open-Meteo Weather API with caching.
     """
     lat_str = request.args.get("latitude")
     lon_str = request.args.get("longitude")
@@ -285,10 +408,23 @@ def get_air_quality():
     try:
         lat = float(lat_str)
         lon = float(lon_str)
-        if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+        if not math.isfinite(lat) or not math.isfinite(lon):
+            return jsonify({"error": "Coordinates must be finite numbers"}), 400
+        if not (-90.0 <= lat <= 90.0) or not (-180.0 <= lon <= 180.0):
             return jsonify({"error": "Coordinates out of bounds (-90<=lat<=90, -180<=lon<=180)"}), 400
-    except ValueError:
+    except (ValueError, TypeError):
         return jsonify({"error": "Invalid numerical coordinates provided"}), 400
+
+    # Cache lookup by rounded coordinates (2 decimals ~ 1.1 km precision)
+    cache_key = f"{round(lat, 2)}:{round(lon, 2)}:{tz_param}"
+    cached_payload = air_quality_cache.get(cache_key)
+    if cached_payload is not None:
+        cached_copy = dict(cached_payload)
+        cached_copy["cached"] = True
+        if "metadata" in cached_copy and isinstance(cached_copy["metadata"], dict):
+            cached_copy["metadata"] = dict(cached_copy["metadata"])
+            cached_copy["metadata"]["cached"] = True
+        return jsonify(cached_copy)
 
     # Request Open-Meteo Air Quality
     aq_url = "https://air-quality-api.open-meteo.com/v1/air-quality"
@@ -315,19 +451,17 @@ def get_air_quality():
         "timezone": tz_param
     }
 
-    aq_data = {}
-    weather_data = {}
-
     try:
-        aq_res = requests.get(aq_url, params=aq_params, timeout=6)
+        aq_res = http_session.get(aq_url, params=aq_params, timeout=6)
         aq_res.raise_for_status()
         aq_data = aq_res.json()
     except requests.exceptions.RequestException as e:
         logger.error(f"Air quality fetch failed: {e}")
         return jsonify({"error": "Failed to retrieve atmospheric air quality data from Open-Meteo", "details": str(e)}), 502
 
+    weather_data = {}
     try:
-        w_res = requests.get(weather_url, params=weather_params, timeout=5)
+        w_res = http_session.get(weather_url, params=weather_params, timeout=5)
         if w_res.status_code == 200:
             weather_data = w_res.json()
     except Exception as e:
@@ -460,6 +594,7 @@ def get_air_quality():
         }
     }
 
+    air_quality_cache.set(cache_key, response_payload)
     return jsonify(response_payload)
 
 # ---------------------------------------------------------
@@ -504,7 +639,7 @@ def generate_fallback_chat_reply(message, air_data, user_context):
     response += f"- **Primary Pollutant PM2.5**: {pm25_str}\n"
     response += f"- **Profile Considered**: {profile}\n\n"
 
-    if "exercise" in msg_lower or "workout" in msg_lower or "run" in msg_lower:
+    if any(k in msg_lower for k in ["exercise", "workout", "run", "jog", "cardio"]):
         if aqi > 100:
             response += f"### ⚠️ Physical Activity Guidance: Outdoor Cardio Caution\n"
             response += f"With an AQI of **{aqi}**, intense outdoor aerobic exercise is **not recommended** today.\n\n"
@@ -517,13 +652,13 @@ def generate_fallback_chat_reply(message, air_data, user_context):
             response += f"Current air quality is **{category} (AQI {aqi})**, which is generally suitable for outdoor exercise for most healthy adults.\n\n"
             response += f"- If you belong to a sensitive group or experience respiratory reactivity, schedule runs during early morning hours before midday photochemistry increases ozone concentrations."
 
-    elif "mask" in msg_lower or "n95" in msg_lower:
+    elif any(k in msg_lower for k in ["mask", "n95", "ffp2", "kf94", "respirator"]):
         response += f"### 🛡️ Respiratory Protection Analysis\n"
         response += f"For PM2.5 levels around **{pm25_str}**:\n\n"
         response += f"- **N95 / FFP2 / KF94 Respirators**: Certified electrostatically charged meltblown media captures fine sub-micron particles with ≥95% efficiency when fitted with a tight facial perimeter seal.\n"
         response += f"- **Surgical & Cloth Masks**: While helpful for droplet spread, they lack edge seal and allow fine microscopic particles to bypass the filter material through perimeter leakage."
 
-    elif "indoor" in msg_lower or "window" in msg_lower or "ventilate" in msg_lower:
+    elif any(k in msg_lower for k in ["indoor", "window", "ventilate", "purifier", "hepa"]):
         if aqi > 100:
             response += f"### 🏠 Indoor Air Quality Strategy\n"
             response += f"Because outdoor air is currently degraded (AQI {aqi}), keep external doors and windows closed during peak traffic hours.\n\n"
@@ -534,7 +669,7 @@ def generate_fallback_chat_reply(message, air_data, user_context):
             response += f"### 🏠 Indoor Air Quality Strategy\n"
             response += f"Outdoor air quality is relatively clean ({category}). This is an excellent opportunity to open cross-ventilating windows for 20-30 minutes to flush out indoor carbon dioxide, radon, and household volatile organic compounds (VOCs)."
 
-    elif "child" in msg_lower or "baby" in msg_lower or "family" in msg_lower:
+    elif any(k in msg_lower for k in ["child", "baby", "toddler", "kid", "family", "pediatric"]):
         response += f"### 👶 Family & Pediatric Vulnerability Overview\n"
         response += f"Children inhale significantly more air per unit of body weight compared to adults, and their respiratory system is still developing.\n\n"
         response += f"- At AQI **{aqi}**, minimize prolonged outdoor playtime near congested roadways.\n"
@@ -558,22 +693,27 @@ def ai_chat():
     Conversational AI assistant endpoint powered by Google Gemini API
     or scientifically calibrated fallback reasoning.
     """
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON body provided"}), 400
+
     user_message = data.get("message", "").strip()
     air_quality = data.get("airQualityData", {})
     user_context = data.get("userContext", {})
-    history = data.get("history", [])
+
+    # Input validation and size limits to prevent prompt stuffing
+    if not user_message:
+        return jsonify({"error": "Message is required"}), 400
+    if len(user_message) > 1500:
+        return jsonify({"error": "Message exceeds maximum allowed length of 1500 characters"}), 400
 
     # Check for custom key from header or body
     custom_gemini_key = request.headers.get("X-Gemini-Key", "").strip() or data.get("apiKey", "").strip()
     active_key = custom_gemini_key or GEMINI_API_KEY
 
-    if not user_message:
-        return jsonify({"error": "Message is required"}), 400
-
     # Build context prompt
     aqi_summary = "No live AQI data currently loaded."
-    if air_quality:
+    if air_quality and isinstance(air_quality, dict):
         indices = air_quality.get("indices", {})
         pollutants = air_quality.get("pollutants", {})
         coords = air_quality.get("coordinates", {})
@@ -595,7 +735,6 @@ def ai_chat():
     if active_key:
         try:
             from google import genai
-            from google.genai import types
 
             client = genai.Client(api_key=active_key)
             full_prompt = (
@@ -636,6 +775,129 @@ def ai_chat():
 # API: Structured Recommendations
 # ---------------------------------------------------------
 
+RECOMMENDATION_TEMPLATES = {
+    "good": [
+        {
+            "category": "Outdoor Activity",
+            "priority": "Low",
+            "action": "Enjoy Outdoor Aerobic Exercise",
+            "reason": "Fine particulates are well below international health thresholds.",
+            "benefit": "Cardiovascular conditioning with minimal inhaled particulate hazard."
+        },
+        {
+            "category": "Indoor Air",
+            "priority": "Low",
+            "action": "Open Windows for Natural Cross-Ventilation",
+            "reason": "Ambient outdoor air is clean and will displace accumulated indoor CO2 and volatile compounds.",
+            "benefit": "Decreases indoor drowsiness and reduces trapped household contaminants without energy consumption."
+        },
+        {
+            "category": "Family Protection",
+            "priority": "Low",
+            "action": "Unrestricted Outdoor Play for Children",
+            "reason": "Atmospheric conditions pose virtually zero acute bronchospasm risk for developing lungs.",
+            "benefit": "Encourages active developmental play and natural Vitamin D synthesis."
+        },
+        {
+            "category": "Eco Impact",
+            "priority": "Medium",
+            "action": "Opt for Cycling or Walking Commute",
+            "reason": "Zero-emission transit preserves clean neighborhood airsheds while burning zero fossil fuel.",
+            "benefit": "Avoids ~170g CO2 per kilometer compared to driving a solo petrol car."
+        }
+    ],
+    "moderate": [
+        {
+            "category": "Outdoor Activity",
+            "priority": "Medium",
+            "action": "Moderate Outdoor Exercise Intensity",
+            "reason": "Individuals with heightened airway reactivity may notice mild throat dryness.",
+            "benefit": "Maintains physical fitness while limiting excessive hyperventilation in ozone or PM2.5."
+        },
+        {
+            "category": "Indoor Air",
+            "priority": "Low",
+            "action": "Run Kitchen Range Hood During Cooking",
+            "reason": "Stove frying and gas burners create indoor PM2.5 spikes often exceeding outdoor moderate levels.",
+            "benefit": "Direct exhaust expels combustion gases before they disperse through bedrooms."
+        },
+        {
+            "category": "Family Protection",
+            "priority": "Medium",
+            "action": "Monitor Sensitive Family Symptoms Outdoors",
+            "reason": "Children and sensitive adults breath faster and absorb higher pollutant doses per kg body mass.",
+            "benefit": "Early identification of cough or wheeze avoids acute asthma flare-ups."
+        },
+        {
+            "category": "Commute & Travel",
+            "priority": "Medium",
+            "action": "Switch Car AC to Recirculation Mode",
+            "reason": "Cabin air filters degrade rapidly; recirculation reduces ingress of bumper-to-bumper vehicle exhaust.",
+            "benefit": "Cuts in-cabin toxic nitrogen dioxide and soot exposure by up to 40%."
+        }
+    ],
+    "sensitive": [
+        {
+            "category": "Outdoor Activity",
+            "priority": "High",
+            "action": "Shift Strenuous Workouts Indoors",
+            "reason": "Increased minute ventilation draws microscopic PM2.5 deep into the terminal bronchioles.",
+            "benefit": "Prevents exercise-induced bronchoconstriction and pulmonary inflammation."
+        },
+        {
+            "category": "Family Protection",
+            "priority": "High",
+            "action": "Wear Well-Fitted N95/KF94 Mask Near Heavy Traffic",
+            "reason": "Cloth or loose paper masks leak at the borders; certified electrostatic meltblown media blocks fine particles.",
+            "benefit": "Filters over 94-95% of fine particulate smog from your breathing zone."
+        },
+        {
+            "category": "Indoor Air",
+            "priority": "High",
+            "action": "Seal Windows & Run HEPA Purifier in Sleeping Areas",
+            "reason": "Humans spend 8+ hours asleep in the bedroom; ambient smog easily infiltrates leaky window jambs.",
+            "benefit": "Ensures overnight restorative sleep with low ambient PM2.5 baseline."
+        },
+        {
+            "category": "Eco Impact",
+            "priority": "High",
+            "action": "Take Metro/Rail Rather than Driving Alone",
+            "reason": "Winter smog is exacerbated by tailpipe nitrogen oxides in thermal inversions.",
+            "benefit": "Saves 142g CO2/km and directly reduces local ground-level NOx emissions."
+        }
+    ],
+    "hazardous": [
+        {
+            "category": "Outdoor Activity",
+            "priority": "High",
+            "action": "Avoid All Non-Essential Outdoor Exertion",
+            "reason": "Severe pollution alert. PM2.5 concentrations pose acute cardiovascular and pulmonary hazards.",
+            "benefit": "Protects against systemic vascular inflammation, blood pressure spikes, and asthma crises."
+        },
+        {
+            "category": "Family Protection",
+            "priority": "High",
+            "action": "Create a Clean Air Sanctuary Room for Vulnerable Family Members",
+            "reason": "Older adults, infants, and asthmatics suffer rapid drop in lung function during severe smog episodes.",
+            "benefit": "Reduces total 24-hour toxic dosage by maintaining one sealed room with continuous HEPA filtration."
+        },
+        {
+            "category": "Indoor Air",
+            "priority": "High",
+            "action": "Keep Windows Tightly Latched; Avoid Frying and Candle Burning",
+            "reason": "Internal smoke combines with infiltrated ambient smog, driving indoor AQI into hazardous ranges.",
+            "benefit": "Eliminates secondary indoor chemical reactions and dangerous particulate spikes."
+        },
+        {
+            "category": "Commute & Travel",
+            "priority": "High",
+            "action": "Strict N95 Masking & Minimize Walking Along Main Corridors",
+            "reason": "Truck and diesel exhaust create extreme hyper-local toxic hotspots at street level.",
+            "benefit": "Reduces acute exposure to carcinogenic elemental carbon and toxic volatile hydrocarbons."
+        }
+    ]
+}
+
 @app.route("/api/ai/recommendations", methods=["POST"])
 @rate_limit
 def ai_recommendations():
@@ -649,7 +911,8 @@ def ai_recommendations():
     custom_gemini_key = request.headers.get("X-Gemini-Key", "").strip() or data.get("apiKey", "").strip()
     active_key = custom_gemini_key or GEMINI_API_KEY
 
-    aqi = air_quality.get("indices", {}).get("us_aqi", 65) if air_quality else 65
+    raw_aqi = air_quality.get("indices", {}).get("us_aqi") if air_quality else None
+    aqi = raw_aqi if isinstance(raw_aqi, (int, float)) and math.isfinite(raw_aqi) else 65
     profile = user_context.get("profile", "General Adult") if user_context else "General Adult"
 
     # Try Gemini with Structured JSON
@@ -681,138 +944,22 @@ def ai_recommendations():
 
             if response and response.text:
                 parsed = json.loads(response.text)
-                if isinstance(parsed, list):
+                if isinstance(parsed, list) and len(parsed) > 0:
                     return jsonify({"recommendations": parsed, "engine": "google-gemini"})
         except Exception as e:
             logger.warning(f"Structured Gemini recommendations error: {e}")
 
-    # High-quality fallback rule cards
-    cards = []
+    # Fallback to template rules
     if aqi <= 50:
-        cards = [
-            {
-                "category": "Outdoor Activity",
-                "priority": "Low",
-                "action": "Enjoy Outdoor Aerobic Exercise",
-                "reason": f"US AQI is {aqi} (Good). Fine particulates are well below international health thresholds.",
-                "benefit": "Cardiovascular conditioning with minimal inhaled particulate hazard."
-            },
-            {
-                "category": "Indoor Air",
-                "priority": "Low",
-                "action": "Open Windows for Natural Cross-Ventilation",
-                "reason": "Ambient outdoor air is clean and will displace accumulated indoor CO2 and volatile compounds.",
-                "benefit": "Decreases indoor drowsiness and reduces trapped household contaminants without energy consumption."
-            },
-            {
-                "category": "Family Protection",
-                "priority": "Low",
-                "action": "Unrestricted Outdoor Play for Children",
-                "reason": "Atmospheric conditions pose virtually zero acute bronchospasm risk for developing lungs.",
-                "benefit": "Encourages active developmental play and natural Vitamin D synthesis."
-            },
-            {
-                "category": "Eco Impact",
-                "priority": "Medium",
-                "action": "Opt for Cycling or Walking Commute",
-                "reason": "Zero-emission transit preserves clean neighborhood airsheds while burning zero fossil fuel.",
-                "benefit": "Avoids ~170g CO2 per kilometer compared to driving a solo petrol car."
-            }
-        ]
+        band = "good"
     elif aqi <= 100:
-        cards = [
-            {
-                "category": "Outdoor Activity",
-                "priority": "Medium",
-                "action": "Moderate Outdoor Exercise Intensity",
-                "reason": f"AQI is {aqi} (Moderate). Individuals with heightened airway reactivity may notice mild throat dryness.",
-                "benefit": "Maintains physical fitness while limiting excessive hyperventilation in ozone or PM2.5."
-            },
-            {
-                "category": "Indoor Air",
-                "priority": "Low",
-                "action": "Run Kitchen Range Hood During Cooking",
-                "reason": "Stove frying and gas burners create indoor PM2.5 spikes often exceeding outdoor moderate levels.",
-                "benefit": "Direct exhaust expels combustion gases before they disperse through bedrooms."
-            },
-            {
-                "category": "Family Protection",
-                "priority": "Medium",
-                "action": f"Monitor {profile} Symptoms Outdoors",
-                "reason": "Children and sensitive adults breath faster and absorb higher pollutant doses per kg body mass.",
-                "benefit": "Early identification of cough or wheeze avoids acute asthma flare-ups."
-            },
-            {
-                "category": "Commute & Travel",
-                "priority": "Medium",
-                "action": "Switch Car AC to Recirculation Mode",
-                "reason": "Cabin air filters degrade rapidly; recirculation reduces ingress of bumper-to-bumper vehicle exhaust.",
-                "benefit": "Cuts in-cabin toxic nitrogen dioxide and soot exposure by up to 40%."
-            }
-        ]
+        band = "moderate"
     elif aqi <= 150:
-        cards = [
-            {
-                "category": "Outdoor Activity",
-                "priority": "High",
-                "action": "Shift Strenuous Workouts Indoors",
-                "reason": f"AQI is {aqi} (Unhealthy for Sensitive Groups). Increased minute ventilation draws microscopic PM2.5 deep into the terminal bronchioles.",
-                "benefit": "Prevents exercise-induced bronchoconstriction and pulmonary inflammation."
-            },
-            {
-                "category": "Family Protection",
-                "priority": "High",
-                "action": "Wear Well-Fitted N95/KF94 Mask Near Heavy Traffic",
-                "reason": "Cloth or loose paper masks leak at the borders; certified electrostatic meltblown media blocks fine particles.",
-                "benefit": "Filters over 94-95% of fine particulate smog from your breathing zone."
-            },
-            {
-                "category": "Indoor Air",
-                "priority": "High",
-                "action": "Seal Windows & Run HEPA Purifier in Sleeping Areas",
-                "reason": "Humans spend 8+ hours asleep in the bedroom; ambient smog easily infiltrates leaky window jambs.",
-                "benefit": "Ensures overnight restorative sleep with low ambient PM2.5 baseline."
-            },
-            {
-                "category": "Eco Impact",
-                "priority": "High",
-                "action": "Take Metro/Rail Rather than Driving Alone",
-                "reason": "Winter smog is exacerbated by tailpipe nitrogen oxides in thermal inversions.",
-                "benefit": "Saves 142g CO2/km and directly reduces local ground-level NOx emissions."
-            }
-        ]
+        band = "sensitive"
     else:
-        cards = [
-            {
-                "category": "Outdoor Activity",
-                "priority": "High",
-                "action": "Avoid All Non-Essential Outdoor Exertion",
-                "reason": f"Severe pollution alert: AQI is {aqi} ({air_quality.get('indices', {}).get('us_aqi_category')}). PM2.5 concentrations pose acute cardiovascular and pulmonary hazards.",
-                "benefit": "Protects against systemic vascular inflammation, blood pressure spikes, and asthma crises."
-            },
-            {
-                "category": "Family Protection",
-                "priority": "High",
-                "action": "Create a Clean Air Sanctuary Room for Vulnerable Family Members",
-                "reason": "Older adults, infants, and asthmatics suffer rapid drop in lung function during severe smog episodes.",
-                "benefit": "Reduces total 24-hour toxic dosage by maintaining one sealed room with continuous HEPA filtration."
-            },
-            {
-                "category": "Indoor Air",
-                "priority": "High",
-                "action": "Keep Windows Tightly Latched; Avoid Frying and Candle Burning",
-                "reason": "Internal smoke combines with infiltrated ambient smog, driving indoor AQI into hazardous ranges.",
-                "benefit": "Eliminates secondary indoor chemical reactions and dangerous particulate spikes."
-            },
-            {
-                "category": "Commute & Travel",
-                "priority": "High",
-                "action": "Strict N95 Masking & Minimize Walking Along Main Corridors",
-                "reason": "Truck and diesel exhaust create extreme hyper-local toxic hotspots at street level.",
-                "benefit": "Reduces acute exposure to carcinogenic elemental carbon and toxic volatile hydrocarbons."
-            }
-        ]
+        band = "hazardous"
 
+    cards = RECOMMENDATION_TEMPLATES[band]
     return jsonify({"recommendations": cards, "engine": "breathesafe-rules"})
 
 # ---------------------------------------------------------
@@ -827,19 +974,33 @@ def eco_calculate():
     over a baseline solo petrol car.
     Documented Factors: IPCC / EEA / DEFRA.
     """
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON body provided"}), 400
+
     try:
-        distance_km = float(data.get("distanceKm", 10.0))
-        if distance_km < 0.1 or distance_km > 1000:
-            return jsonify({"error": "Distance must be between 0.1 km and 1000 km"}), 400
+        distance_raw = data.get("distanceKm", 10.0)
+        distance_km = float(distance_raw)
+        if not math.isfinite(distance_km) or distance_km < 0.1 or distance_km > 1000.0:
+            return jsonify({"error": "Distance must be a finite number between 0.1 km and 1000 km"}), 400
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid distance provided"}), 400
 
-    transport_mode = data.get("transportMode", "metro_train")
-    baseline_car_type = data.get("baselineCarType", "car_solo_petrol")
+    transport_mode = str(data.get("transportMode", "metro_train")).strip()
+    baseline_car_type = str(data.get("baselineCarType", "car_solo_petrol")).strip()
 
-    baseline_factor = TRANSPORT_EMISSION_FACTORS.get(baseline_car_type, 170.0)
-    chosen_factor = TRANSPORT_EMISSION_FACTORS.get(transport_mode, 28.0)
+    if transport_mode not in TRANSPORT_EMISSION_FACTORS:
+        return jsonify({
+            "error": f"Invalid transportMode '{transport_mode}'. Allowed: {list(TRANSPORT_EMISSION_FACTORS.keys())}"
+        }), 400
+
+    if baseline_car_type not in TRANSPORT_EMISSION_FACTORS:
+        return jsonify({
+            "error": f"Invalid baselineCarType '{baseline_car_type}'. Allowed: {list(TRANSPORT_EMISSION_FACTORS.keys())}"
+        }), 400
+
+    baseline_factor = TRANSPORT_EMISSION_FACTORS[baseline_car_type]
+    chosen_factor = TRANSPORT_EMISSION_FACTORS[transport_mode]
 
     # Emissions in grams CO2
     baseline_emissions_g = baseline_factor * distance_km
@@ -966,11 +1127,39 @@ def get_leaderboard():
 # Error Handlers
 # ---------------------------------------------------------
 
+@app.errorhandler(400)
+def bad_request(e):
+    return jsonify({
+        "error": "Bad request. Please verify your request parameters or JSON payload.",
+        "details": getattr(e, "description", str(e))
+    }), 400
+
 @app.errorhandler(404)
 def not_found(e):
     if request.path.startswith("/api/"):
         return jsonify({"error": "Endpoint not found", "path": request.path}), 404
     return send_from_directory(FRONTEND_DIR, "index.html")
+
+@app.errorhandler(405)
+def method_not_allowed(e):
+    return jsonify({
+        "error": f"HTTP method {request.method} is not allowed for {request.path}",
+        "status": 405
+    }), 405
+
+@app.errorhandler(413)
+def payload_too_large(e):
+    return jsonify({
+        "error": "Request payload exceeds maximum allowed size (1MB)",
+        "status": 413
+    }), 413
+
+@app.errorhandler(429)
+def too_many_requests(e):
+    return jsonify({
+        "error": "Rate limit exceeded. Please wait a moment before sending more requests.",
+        "status": 429
+    }), 429
 
 @app.errorhandler(500)
 def server_error(e):

@@ -24,75 +24,78 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark-theme">
+  <!-- Skip to Main Content for Accessibility -->
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
   <!-- Application Container -->
   <div class="app-layout">
 
     <!-- Sidebar Navigation -->
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
       <div class="sidebar-header">
         <div class="brand-logo">
           <div class="logo-icon-glow">
-            <i class="fa-solid fa-wind brand-icon"></i>
+            <i class="fa-solid fa-wind brand-icon" aria-hidden="true"></i>
           </div>
           <div class="brand-text">
             <h2>BreatheSafe<span class="ai-badge">AI</span></h2>
             <span class="tagline">Environmental Intelligence</span>
           </div>
         </div>
-        <button class="mobile-close-btn" id="mobileCloseBtn" aria-label="Close Navigation">
-          <i class="fa-solid fa-xmark"></i>
+        <button class="mobile-close-btn" id="mobileCloseBtn" type="button" aria-label="Close Navigation" aria-controls="sidebar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
-      <nav class="sidebar-nav">
-        <div class="nav-group-title">MONITORING</div>
-        <button class="nav-item active" data-tab="dashboard">
-          <i class="fa-solid fa-gauge-high"></i>
+      <nav class="sidebar-nav" role="tablist" aria-label="Dashboard views">
+        <div class="nav-group-title" id="group-monitoring">MONITORING</div>
+        <button class="nav-item active" data-tab="dashboard" role="tab" id="tab-btn-dashboard" aria-selected="true" aria-controls="tab-dashboard" type="button">
+          <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
           <span>Live Dashboard</span>
-          <span class="nav-pulse" id="aqiStatusDot"></span>
+          <span class="nav-pulse" id="aqiStatusDot" aria-hidden="true"></span>
         </button>
-        <button class="nav-item" data-tab="map">
-          <i class="fa-solid fa-map-location-dot"></i>
+        <button class="nav-item" data-tab="map" role="tab" id="tab-btn-map" aria-selected="false" aria-controls="tab-map" type="button">
+          <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
           <span>Interactive Map</span>
         </button>
-        <button class="nav-item" data-tab="ai-assistant">
-          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <button class="nav-item" data-tab="ai-assistant" role="tab" id="tab-btn-ai" aria-selected="false" aria-controls="tab-ai-assistant" type="button">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
           <span>Gemini AI Assistant</span>
           <span class="badge-gemini">2.5</span>
         </button>
 
-        <div class="nav-group-title">FAMILY & INDOOR</div>
-        <button class="nav-item" data-tab="family">
-          <i class="fa-solid fa-people-roof"></i>
+        <div class="nav-group-title" id="group-family">FAMILY & INDOOR</div>
+        <button class="nav-item" data-tab="family" role="tab" id="tab-btn-family" aria-selected="false" aria-controls="tab-family" type="button">
+          <i class="fa-solid fa-people-roof" aria-hidden="true"></i>
           <span>Family Protection</span>
         </button>
-        <button class="nav-item" data-tab="indoor">
-          <i class="fa-solid fa-house-chimney-window"></i>
+        <button class="nav-item" data-tab="indoor" role="tab" id="tab-btn-indoor" aria-selected="false" aria-controls="tab-indoor" type="button">
+          <i class="fa-solid fa-house-chimney-window" aria-hidden="true"></i>
           <span>Indoor Air Advisor</span>
         </button>
-        <button class="nav-item" data-tab="planner">
-          <i class="fa-solid fa-calendar-day"></i>
+        <button class="nav-item" data-tab="planner" role="tab" id="tab-btn-planner" aria-selected="false" aria-controls="tab-planner" type="button">
+          <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
           <span>Smart Daily Planner</span>
         </button>
 
-        <div class="nav-group-title">SUSTAINABILITY</div>
-        <button class="nav-item" data-tab="simulator">
-          <i class="fa-solid fa-sliders"></i>
+        <div class="nav-group-title" id="group-sustainability">SUSTAINABILITY</div>
+        <button class="nav-item" data-tab="simulator" role="tab" id="tab-btn-simulator" aria-selected="false" aria-controls="tab-simulator" type="button">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
           <span>Eco Impact Simulator</span>
         </button>
-        <button class="nav-item" data-tab="tracker">
-          <i class="fa-solid fa-leaf"></i>
+        <button class="nav-item" data-tab="tracker" role="tab" id="tab-btn-tracker" aria-selected="false" aria-controls="tab-tracker" type="button">
+          <i class="fa-solid fa-leaf" aria-hidden="true"></i>
           <span>Eco Action Tracker</span>
           <span class="points-pill" id="sidebarPointsBadge">0 pts</span>
         </button>
-        <button class="nav-item" data-tab="community">
-          <i class="fa-solid fa-trophy"></i>
+        <button class="nav-item" data-tab="community" role="tab" id="tab-btn-community" aria-selected="false" aria-controls="tab-community" type="button">
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
           <span>Community & Ranks</span>
         </button>
 
-        <div class="nav-group-title">SYSTEM</div>
-        <button class="nav-item" data-tab="settings">
-          <i class="fa-solid fa-gear"></i>
+        <div class="nav-group-title" id="group-system">SYSTEM</div>
+        <button class="nav-item" data-tab="settings" role="tab" id="tab-btn-settings" aria-selected="false" aria-controls="tab-settings" type="button">
+          <i class="fa-solid fa-gear" aria-hidden="true"></i>
           <span>Settings & Config</span>
         </button>
       </nav>
@@ -101,7 +104,7 @@
       <div class="sidebar-footer">
         <div class="engine-status-card">
           <div class="engine-indicator">
-            <span class="status-dot green"></span>
+            <span class="status-dot green" aria-hidden="true"></span>
             <span class="engine-name" id="backendEngineIndicator">Open-Meteo & Gemini</span>
           </div>
           <div class="engine-subtext" id="backendStatusSubtext">Atmospheric Models Active</div>
@@ -110,44 +113,50 @@
     </aside>
 
     <!-- Main Content Area -->
-    <main class="main-content">
+    <main class="main-content" id="mainContent">
       <!-- Top Navigation Header -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="mobile-toggle-btn" id="mobileToggleBtn" aria-label="Open Navigation">
-            <i class="fa-solid fa-bars"></i>
+          <button class="mobile-toggle-btn" id="mobileToggleBtn" type="button" aria-label="Open Navigation" aria-controls="sidebar" aria-expanded="false">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
           </button>
 
           <!-- Search Bar for City Geocoding -->
-          <div class="search-container">
-            <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="citySearchInput" placeholder="Search any city or coordinates (e.g. Delhi, London, Tokyo)..." autocomplete="off">
-            <button class="search-clear-btn" id="searchClearBtn" style="display:none;"><i class="fa-solid fa-xmark"></i></button>
-            <div class="search-results-dropdown" id="searchResultsDropdown"></div>
+          <div class="search-container" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="searchResultsDropdown">
+            <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+            <input type="text" id="citySearchInput" placeholder="Search any city or coordinates (e.g. Delhi, London, Tokyo)..." autocomplete="off" aria-label="Search city or coordinates" aria-autocomplete="list" aria-controls="searchResultsDropdown">
+            <button class="search-clear-btn" id="searchClearBtn" type="button" aria-label="Clear search query" style="display:none;"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <div class="search-results-dropdown" id="searchResultsDropdown" role="listbox" aria-label="Location search suggestions"></div>
           </div>
         </div>
 
         <div class="topbar-right">
           <!-- GPS Location Button -->
-          <button class="action-btn" id="geoLocateBtn" title="Detect Current GPS Location">
-            <i class="fa-solid fa-location-crosshairs"></i>
+          <button class="action-btn" id="geoLocateBtn" type="button" title="Detect Current GPS Location" aria-label="Detect current location via GPS">
+            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
             <span class="btn-text">My Location</span>
           </button>
 
           <!-- Refresh Button -->
-          <button class="action-btn" id="refreshBtn" title="Refresh Air Quality Data">
-            <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
+          <button class="action-btn" id="refreshBtn" type="button" title="Refresh Air Quality Data" aria-label="Refresh atmospheric data">
+            <i class="fa-solid fa-arrows-rotate" id="refreshIcon" aria-hidden="true"></i>
             <span class="btn-text">Refresh</span>
           </button>
 
           <!-- Quick Household Profile Selector -->
           <div class="profile-quick-select">
             <label for="topbarProfileSelect" class="visually-hidden">Household Profile</label>
-            <i class="fa-solid fa-user-shield"></i>
-            <select id="topbarProfileSelect" title="Active Household Profile">
+            <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+            <select id="topbarProfileSelect" title="Active Household Profile" aria-label="Household demographic profile">
               <option value="General Adult">General Adult</option>
               <option value="Child (Under 12)">Child (Under 12)</option>
               <option value="Older Adult (65+)">Older Adult (65+)</option>
+              <option value="Respiratory Sensitivity / Asthma">Asthma / Sensitive</option>
+              <option value="Pregnancy">Pregnancy</option>
+            </select>
+          </div>
+        </div>
+      </header>
               <option value="Respiratory Sensitivity / Asthma">Asthma / Sensitive</option>
               <option value="Pregnancy">Pregnancy</option>
             </select>
@@ -198,7 +207,7 @@
       <!-- ============================================== -->
       <!-- MODULE 1: DASHBOARD                            -->
       <!-- ============================================== -->
-      <section class="tab-content active" id="tab-dashboard">
+      <section class="tab-content active" id="tab-dashboard" role="tabpanel" aria-labelledby="tab-btn-dashboard">
         <!-- Dashboard Grid -->
         <div class="dashboard-hero-grid">
           <!-- Main Hero AQI Card -->
@@ -246,7 +255,7 @@
 
             <!-- Precautionary Recommendation Bar -->
             <div class="hero-advisory-bar" id="heroAdvisoryBar">
-              <div class="advisory-icon"><i class="fa-solid fa-shield-virus"></i></div>
+              <div class="advisory-icon"><i class="fa-solid fa-shield-virus" aria-hidden="true"></i></div>
               <div class="advisory-text" id="heroAdvisoryText">
                 Generating protective guidance tailored to current particulate load and household vulnerability...
               </div>
@@ -257,7 +266,7 @@
           <div class="glass-card ai-quick-card">
             <div class="card-header">
               <div class="header-title">
-                <i class="fa-solid fa-brain-circuit text-cyan"></i>
+                <i class="fa-solid fa-brain-circuit text-cyan" aria-hidden="true"></i>
                 <h3>Gemini Environmental Intel</h3>
               </div>
               <span class="badge-gemini">Live AI</span>
@@ -266,20 +275,20 @@
               Ask Gemini AI about outdoor safety, masks, indoor filtration, or school commute risks for the current air reading.
             </p>
             <div class="quick-prompt-chips">
-              <button class="chip-btn" data-prompt="Is it safe for children to play sports outdoors today?">
+              <button class="chip-btn" data-prompt="Is it safe for children to play sports outdoors today?" type="button">
                 🏃 Sports safety?
               </button>
-              <button class="chip-btn" data-prompt="What type of mask is required for PM2.5 at this level?">
+              <button class="chip-btn" data-prompt="What type of mask is required for PM2.5 at this level?" type="button">
                 😷 N95 vs Cloth?
               </button>
-              <button class="chip-btn" data-prompt="How should I configure my indoor HEPA purifier right now?">
+              <button class="chip-btn" data-prompt="How should I configure my indoor HEPA purifier right now?" type="button">
                 🏠 Indoor purifiers?
               </button>
             </div>
             <div class="quick-input-box">
-              <input type="text" id="quickAiInput" placeholder="Ask AI about this air quality...">
-              <button class="send-quick-ai-btn" id="quickAiSubmitBtn" aria-label="Send Query">
-                <i class="fa-solid fa-arrow-right"></i>
+              <input type="text" id="quickAiInput" placeholder="Ask AI about this air quality..." aria-label="Ask quick question about air quality">
+              <button class="send-quick-ai-btn" id="quickAiSubmitBtn" type="button" aria-label="Send Query to Gemini">
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -291,10 +300,10 @@
             <h2>Atmospheric Pollutants Breakdown</h2>
             <p class="section-subtitle">Real-time concentrations vs World Health Organization (WHO) safety thresholds</p>
           </div>
-          <span class="model-tag"><i class="fa-solid fa-satellite"></i> CAMS / GFS Model Grids</span>
+          <span class="model-tag"><i class="fa-solid fa-satellite" aria-hidden="true"></i> CAMS / GFS Model Grids</span>
         </div>
 
-        <div class="pollutants-grid" id="pollutantsGrid">
+        <div class="pollutants-grid" id="pollutantsGrid" role="region" aria-label="Atmospheric pollutant measurements">
           <!-- Dynamically populated by script.js -->
           <div class="loading-placeholder">Loading atmospheric pollutants...</div>
         </div>
@@ -306,16 +315,16 @@
               <h3>Hourly Pollution Forecast & Trends</h3>
               <p class="chart-subtitle">48-Hour predictive trajectory for planning exposure windows</p>
             </div>
-            <div class="chart-controls">
-              <button class="chart-tab-btn active" data-pollutant="us_aqi">US AQI</button>
-              <button class="chart-tab-btn" data-pollutant="pm2_5">PM2.5</button>
-              <button class="chart-tab-btn" data-pollutant="pm10">PM10</button>
-              <button class="chart-tab-btn" data-pollutant="no2">NO₂</button>
-              <button class="chart-tab-btn" data-pollutant="ozone">Ozone</button>
+            <div class="chart-controls" role="tablist" aria-label="Pollutant chart selector">
+              <button class="chart-tab-btn active" data-pollutant="us_aqi" type="button">US AQI</button>
+              <button class="chart-tab-btn" data-pollutant="pm2_5" type="button">PM2.5</button>
+              <button class="chart-tab-btn" data-pollutant="pm10" type="button">PM10</button>
+              <button class="chart-tab-btn" data-pollutant="no2" type="button">NO₂</button>
+              <button class="chart-tab-btn" data-pollutant="ozone" type="button">Ozone</button>
             </div>
           </div>
           <div class="chart-container">
-            <canvas id="hourlyAqiChart"></canvas>
+            <canvas id="hourlyAqiChart" role="img" aria-label="48-hour air quality forecast trajectory chart"></canvas>
           </div>
         </div>
 
@@ -325,12 +334,12 @@
             <h2>Personalized Action Plan</h2>
             <p class="section-subtitle">Scientifically validated steps tailored to current AQI and household profile</p>
           </div>
-          <button class="btn-ghost" id="regenerateRecsBtn">
-            <i class="fa-solid fa-rotate"></i> Regenerate with AI
+          <button class="btn-ghost" id="regenerateRecsBtn" type="button">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Regenerate with AI
           </button>
         </div>
 
-        <div class="recommendations-grid" id="recommendationsGrid">
+        <div class="recommendations-grid" id="recommendationsGrid" role="region" aria-label="Personalized environmental recommendations">
           <!-- Populated dynamically -->
         </div>
       </section>
@@ -338,7 +347,7 @@
       <!-- ============================================== -->
       <!-- MODULE 2: INTERACTIVE MAP                      -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-map">
+      <section class="tab-content" id="tab-map" role="tabpanel" aria-labelledby="tab-btn-map">
         <div class="map-layout">
           <div class="map-sidebar glass-card">
             <div class="card-header">
@@ -386,39 +395,39 @@
       <!-- ============================================== -->
       <!-- MODULE 3: GEMINI AI ASSISTANT                  -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-ai-assistant">
+      <section class="tab-content" id="tab-ai-assistant" role="tabpanel" aria-labelledby="tab-btn-ai">
         <div class="ai-chat-layout glass-card">
           <div class="chat-header">
             <div class="chat-agent-info">
               <div class="agent-avatar">
-                <i class="fa-solid fa-robot"></i>
+                <i class="fa-solid fa-robot" aria-hidden="true"></i>
               </div>
               <div>
                 <h3>BreatheSafe AI Environmental Advisor</h3>
                 <p class="agent-status">
-                  <span class="status-dot green"></span>
+                  <span class="status-dot green" aria-hidden="true"></span>
                   Grounded with live Open-Meteo atmospheric data & Google Gemini SDK
                 </p>
               </div>
             </div>
             <div class="chat-header-actions">
-              <button class="btn-ghost" id="clearChatBtn" title="Clear conversation history">
-                <i class="fa-solid fa-trash-can"></i> Clear
+              <button class="btn-ghost" id="clearChatBtn" type="button" title="Clear conversation history">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear
               </button>
             </div>
           </div>
 
           <!-- Active Context Pill -->
           <div class="chat-context-pill">
-            <i class="fa-solid fa-circle-nodes"></i>
-            <span id="chatContextText">Active Context: Delhi (AQI 168 - Unhealthy) • Profile: General Adult</span>
+            <i class="fa-solid fa-circle-nodes" aria-hidden="true"></i>
+            <span id="chatContextText">Active Context: Chennai (AQI 104 - Moderate/USG) • Profile: General Adult</span>
           </div>
 
           <!-- Message History -->
-          <div class="chat-messages" id="chatMessages">
+          <div class="chat-messages" id="chatMessages" role="log" aria-live="polite" aria-label="Conversation with Environmental Assistant">
             <!-- Initial Welcome Message -->
             <div class="chat-message assistant">
-              <div class="msg-avatar"><i class="fa-solid fa-wind"></i></div>
+              <div class="msg-avatar"><i class="fa-solid fa-wind" aria-hidden="true"></i></div>
               <div class="msg-bubble">
                 <p><strong>Hello! I am BreatheSafe AI</strong>, your environmental health and public exposure advisor.</p>
                 <p>I have ingested the live atmospheric readings for your location. You can ask me:</p>
@@ -436,26 +445,26 @@
           </div>
 
           <!-- Suggested Starter Prompts -->
-          <div class="chat-suggestions" id="chatSuggestions">
-            <button class="prompt-pill" data-prompt="Can I go for an outdoor morning jog with the current AQI?">
+          <div class="chat-suggestions" id="chatSuggestions" role="group" aria-label="Suggested starter questions">
+            <button class="prompt-pill" data-prompt="Can I go for an outdoor morning jog with the current AQI?" type="button">
               🏃 Morning jog safety?
             </button>
-            <button class="prompt-pill" data-prompt="What precautions should I take for a toddler in this smog?">
+            <button class="prompt-pill" data-prompt="What precautions should I take for a toddler in this smog?" type="button">
               👶 Toddler precautions
             </button>
-            <button class="prompt-pill" data-prompt="Should I open windows today for ventilation or keep them sealed?">
+            <button class="prompt-pill" data-prompt="Should I open windows today for ventilation or keep them sealed?" type="button">
               🪟 Open windows or seal?
             </button>
-            <button class="prompt-pill" data-prompt="Explain why PM2.5 is more dangerous than coarse dust.">
+            <button class="prompt-pill" data-prompt="Explain why PM2.5 is more dangerous than coarse dust." type="button">
               🔬 Why is PM2.5 toxic?
             </button>
           </div>
 
           <!-- Chat Input Bar -->
           <form class="chat-input-bar" id="chatForm">
-            <input type="text" id="chatInput" placeholder="Ask about air pollution, health precautions, masks, indoor filtration..." autocomplete="off">
-            <button type="submit" id="chatSubmitBtn" aria-label="Send Message">
-              <i class="fa-solid fa-paper-plane"></i>
+            <input type="text" id="chatInput" placeholder="Ask about air pollution, health precautions, masks, indoor filtration..." autocomplete="off" aria-label="Your question for BreatheSafe AI">
+            <button type="submit" id="chatSubmitBtn" aria-label="Send Message to Gemini Assistant">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
             </button>
           </form>
         </div>
@@ -464,19 +473,19 @@
       <!-- ============================================== -->
       <!-- MODULE 4: FAMILY PROTECTION                    -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-family">
+      <section class="tab-content" id="tab-family" role="tabpanel" aria-labelledby="tab-btn-family">
         <div class="section-title-row">
           <div>
             <h2>Household Air Protection Profiles</h2>
             <p class="section-subtitle">Tailored physiological vulnerability assessments and actionable safety thresholds</p>
           </div>
-          <button class="btn-primary" id="addFamilyMemberBtn">
-            <i class="fa-solid fa-user-plus"></i> Add Household Member
+          <button class="btn-primary" id="addFamilyMemberBtn" type="button">
+            <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add Household Member
           </button>
         </div>
 
         <!-- Household Members Roster -->
-        <div class="family-roster-grid" id="familyRosterGrid">
+        <div class="family-roster-grid" id="familyRosterGrid" role="region" aria-label="Household members vulnerability assessment">
           <!-- Dynamically populated -->
         </div>
 
@@ -528,7 +537,7 @@
       <!-- ============================================== -->
       <!-- MODULE 5: INDOOR AIR ADVISOR                   -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-indoor">
+      <section class="tab-content" id="tab-indoor" role="tabpanel" aria-labelledby="tab-btn-indoor">
         <div class="indoor-layout">
           <!-- Ventilation Index Hero -->
           <div class="glass-card ventilation-hero-card" id="ventilationHeroCard">
@@ -636,7 +645,7 @@
       <!-- ============================================== -->
       <!-- MODULE 6: SMART DAILY PLANNER                  -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-planner">
+      <section class="tab-content" id="tab-planner" role="tabpanel" aria-labelledby="tab-btn-planner">
         <div class="planner-layout">
           <div class="section-title-row">
             <div>
@@ -645,7 +654,7 @@
             </div>
             <div class="planner-lifestyle-filters">
               <label for="plannerLifestyleSelect" class="visually-hidden">Lifestyle Archetype</label>
-              <select id="plannerLifestyleSelect">
+              <select id="plannerLifestyleSelect" aria-label="Lifestyle archetype selector">
                 <option value="commuter">Daily Office Commuter</option>
                 <option value="fitness">Outdoor Fitness Enthusiast</option>
                 <option value="family">Family with School Children</option>
@@ -655,7 +664,7 @@
           </div>
 
           <!-- Time Blocks Timeline -->
-          <div class="timeline-container" id="plannerTimeline">
+          <div class="timeline-container" id="plannerTimeline" role="region" aria-label="Daily smog defense timeline">
             <!-- Dynamically populated -->
           </div>
         </div>
@@ -664,7 +673,7 @@
       <!-- ============================================== -->
       <!-- MODULE 7: ECO IMPACT SIMULATOR                 -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-simulator">
+      <section class="tab-content" id="tab-simulator" role="tabpanel" aria-labelledby="tab-btn-simulator">
         <div class="simulator-layout">
           <div class="glass-card sim-control-card">
             <div class="card-header">
@@ -677,8 +686,8 @@
 
             <div class="sim-input-group">
               <label for="simDistanceSlider">One-Way Commute Distance: <strong id="simDistanceDisplay" class="text-cyan">15 km</strong></label>
-              <input type="range" id="simDistanceSlider" min="1" max="80" value="15" step="1">
-              <div class="slider-ticks">
+              <input type="range" id="simDistanceSlider" min="1" max="80" value="15" step="1" aria-valuemin="1" aria-valuemax="80" aria-valuenow="15" aria-valuetext="15 kilometers">
+              <div class="slider-ticks" aria-hidden="true">
                 <span>1 km</span>
                 <span>20 km</span>
                 <span>40 km</span>
@@ -688,35 +697,35 @@
             </div>
 
             <div class="sim-input-group">
-              <label>Select Alternative Transport Mode to Compare:</label>
-              <div class="mode-selector-grid" id="modeSelectorGrid">
-                <button class="mode-btn active" data-mode="metro_train">
-                  <i class="fa-solid fa-train-subway"></i>
+              <label id="modeSelectorLabel">Select Alternative Transport Mode to Compare:</label>
+              <div class="mode-selector-grid" id="modeSelectorGrid" role="group" aria-labelledby="modeSelectorLabel">
+                <button class="mode-btn active" data-mode="metro_train" type="button">
+                  <i class="fa-solid fa-train-subway" aria-hidden="true"></i>
                   <span>Metro / Rail</span>
                   <small>28 g/km</small>
                 </button>
-                <button class="mode-btn" data-mode="bus">
-                  <i class="fa-solid fa-bus"></i>
+                <button class="mode-btn" data-mode="bus" type="button">
+                  <i class="fa-solid fa-bus" aria-hidden="true"></i>
                   <span>Urban Bus</span>
                   <small>68 g/km</small>
                 </button>
-                <button class="mode-btn" data-mode="carpool_2">
-                  <i class="fa-solid fa-user-group"></i>
+                <button class="mode-btn" data-mode="carpool_2" type="button">
+                  <i class="fa-solid fa-user-group" aria-hidden="true"></i>
                   <span>Carpool (2)</span>
                   <small>85 g/km</small>
                 </button>
-                <button class="mode-btn" data-mode="car_ev">
-                  <i class="fa-solid fa-bolt"></i>
+                <button class="mode-btn" data-mode="car_ev" type="button">
+                  <i class="fa-solid fa-bolt" aria-hidden="true"></i>
                   <span>Electric Car</span>
                   <small>45 g/km</small>
                 </button>
-                <button class="mode-btn" data-mode="bicycle">
-                  <i class="fa-solid fa-bicycle"></i>
+                <button class="mode-btn" data-mode="bicycle" type="button">
+                  <i class="fa-solid fa-bicycle" aria-hidden="true"></i>
                   <span>Bicycle</span>
                   <small>0 g/km</small>
                 </button>
-                <button class="mode-btn" data-mode="walking">
-                  <i class="fa-solid fa-person-walking"></i>
+                <button class="mode-btn" data-mode="walking" type="button">
+                  <i class="fa-solid fa-person-walking" aria-hidden="true"></i>
                   <span>Walking</span>
                   <small>0 g/km</small>
                 </button>
@@ -725,30 +734,30 @@
           </div>
 
           <!-- Simulator Output Metrics -->
-          <div class="sim-results-grid">
+          <div class="sim-results-grid" role="region" aria-label="Emissions avoided simulation results">
             <div class="glass-card stat-box highlight-green">
-              <div class="stat-icon"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+              <div class="stat-icon"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i></div>
               <div class="stat-val" id="simCo2Avoided">2.13 kg</div>
               <div class="stat-label">Estimated CO₂ Avoided per Trip</div>
               <div class="stat-sub" id="simVsSoloNotice">vs Solo Petrol Car (170g/km)</div>
             </div>
 
             <div class="glass-card stat-box">
-              <div class="stat-icon"><i class="fa-solid fa-tree"></i></div>
+              <div class="stat-icon"><i class="fa-solid fa-tree" aria-hidden="true"></i></div>
               <div class="stat-val text-green" id="simTreeDays">35.7</div>
               <div class="stat-label">Tree-Days Equivalent Sequestration</div>
               <div class="stat-sub">Based on ~59.6g CO₂ absorbed per mature tree/day</div>
             </div>
 
             <div class="glass-card stat-box">
-              <div class="stat-icon"><i class="fa-solid fa-gas-pump"></i></div>
+              <div class="stat-icon"><i class="fa-solid fa-gas-pump" aria-hidden="true"></i></div>
               <div class="stat-val text-cyan" id="simFuelSaved">$1.69</div>
               <div class="stat-label">Estimated Fuel Cost Saved</div>
               <div class="stat-sub" id="simLitersSaved">~1.13 L petrol equivalent</div>
             </div>
 
             <div class="glass-card stat-box">
-              <div class="stat-icon"><i class="fa-solid fa-smog"></i></div>
+              <div class="stat-icon"><i class="fa-solid fa-smog" aria-hidden="true"></i></div>
               <div class="stat-val text-warning" id="simNoxReduction">~4.5 g</div>
               <div class="stat-label">Estimated NOx & Soot Prevented</div>
               <div class="stat-sub">Direct reduction in urban ground-level precursor smog</div>
@@ -759,7 +768,7 @@
           <div class="glass-card full-sim-chart-card">
             <h3>Emissions Comparison (g CO₂ for this trip)</h3>
             <div class="chart-container" style="height: 240px;">
-              <canvas id="simComparisonChart"></canvas>
+              <canvas id="simComparisonChart" role="img" aria-label="Bar chart comparing emissions across transport modes"></canvas>
             </div>
             <p class="chart-footer-disclaimer">
               *Documented assumption: Calculations utilize verified life-cycle emission averages compiled by the European Environment Agency (EEA) and UK DEFRA. Figures represent mathematical estimates, not measured tailpipe sensors.
@@ -771,14 +780,14 @@
       <!-- ============================================== -->
       <!-- MODULE 8: ECO IMPACT TRACKER                   -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-tracker">
+      <section class="tab-content" id="tab-tracker" role="tabpanel" aria-labelledby="tab-btn-tracker">
         <div class="tracker-layout">
           <!-- User Personal Summary -->
           <div class="tracker-summary-grid">
             <div class="glass-card tracker-stat-card">
               <div class="stat-top">
                 <span class="label">Total CO₂ Avoided</span>
-                <i class="fa-solid fa-earth-americas text-green"></i>
+                <i class="fa-solid fa-earth-americas text-green" aria-hidden="true"></i>
               </div>
               <div class="number text-green" id="trackerTotalCo2">38.6 kg</div>
               <span class="trend">+4.2 kg this week</span>
@@ -787,7 +796,7 @@
             <div class="glass-card tracker-stat-card">
               <div class="stat-top">
                 <span class="label">Eco Score</span>
-                <i class="fa-solid fa-award text-cyan"></i>
+                <i class="fa-solid fa-award text-cyan" aria-hidden="true"></i>
               </div>
               <div class="number text-cyan" id="trackerTotalPoints">340 pts</div>
               <span class="trend">Level 3: Eco Pioneer</span>
@@ -796,7 +805,7 @@
             <div class="glass-card tracker-stat-card">
               <div class="stat-top">
                 <span class="label">Actions Logged</span>
-                <i class="fa-solid fa-list-check text-purple"></i>
+                <i class="fa-solid fa-list-check text-purple" aria-hidden="true"></i>
               </div>
               <div class="number text-purple" id="trackerTotalActions">14</div>
               <span class="trend">Last logged today</span>
@@ -828,7 +837,7 @@
               </div>
 
               <button type="submit" class="btn-primary" id="logActionSubmitBtn">
-                <i class="fa-solid fa-plus"></i> Record Action & Earn Points
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Record Action & Earn Points
               </button>
             </form>
           </div>
@@ -839,13 +848,13 @@
               <h3>Weekly Avoided Emissions Trajectory</h3>
               <p class="chart-subtitle">7-Day rolling log of estimated CO₂ preserved (kg)</p>
               <div class="chart-container" style="height: 220px;">
-                <canvas id="weeklyProgressChart"></canvas>
+                <canvas id="weeklyProgressChart" role="img" aria-label="7-Day rolling log of avoided emissions chart"></canvas>
               </div>
             </div>
 
             <div class="glass-card history-card">
               <h3>Recent Logged Actions</h3>
-              <div class="action-history-list" id="actionHistoryList">
+              <div class="action-history-list" id="actionHistoryList" role="region" aria-label="Action log history">
                 <!-- Dynamically populated -->
               </div>
             </div>
@@ -856,18 +865,18 @@
       <!-- ============================================== -->
       <!-- MODULE 9: COMMUNITY CHALLENGES & LEADERBOARD   -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-community">
+      <section class="tab-content" id="tab-community" role="tabpanel" aria-labelledby="tab-btn-community">
         <div class="community-layout">
           <div class="section-title-row">
             <div>
               <h2>Community Clean Air Challenges</h2>
               <p class="section-subtitle">Collaborate with fellow city residents to reduce collective urban emissions</p>
             </div>
-            <span class="badge-sub"><i class="fa-solid fa-database"></i> Demo Data (Supabase Ready)</span>
+            <span class="badge-sub"><i class="fa-solid fa-database" aria-hidden="true"></i> Demo Data (Supabase Ready)</span>
           </div>
 
           <!-- Active Challenges Grid -->
-          <div class="challenges-grid" id="communityChallengesGrid">
+          <div class="challenges-grid" id="communityChallengesGrid" role="region" aria-label="Active community challenges">
             <!-- Dynamically populated -->
           </div>
 
@@ -875,7 +884,7 @@
           <div class="glass-card leaderboard-card">
             <div class="card-header">
               <div class="header-title">
-                <i class="fa-solid fa-ranking-star text-cyan"></i>
+                <i class="fa-solid fa-ranking-star text-cyan" aria-hidden="true"></i>
                 <h3>Regional Air Defense Leaderboard</h3>
               </div>
               <span class="demo-tag">Live Session Sync</span>
@@ -904,7 +913,7 @@
       <!-- ============================================== -->
       <!-- MODULE 10: SETTINGS                            -->
       <!-- ============================================== -->
-      <section class="tab-content" id="tab-settings">
+      <section class="tab-content" id="tab-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
         <div class="settings-layout">
           <div class="glass-card settings-section">
             <div class="card-header">
@@ -922,7 +931,7 @@
               </div>
             </div>
             <div class="gemini-key-status" id="geminiKeyStatusNotice">
-              <i class="fa-solid fa-shield-halved"></i> Backend key or rule-based fallback active.
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Backend key or rule-based fallback active.
             </div>
           </div>
 
@@ -961,7 +970,7 @@
               </div>
             </div>
             <button class="btn-primary" id="savePreferencesBtn" style="margin-top: 1rem;">
-              <i class="fa-solid fa-floppy-disk"></i> Save Preferences
+              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Preferences
             </button>
           </div>
 
@@ -986,11 +995,11 @@ SUPABASE_KEY=your_supabase_anon_key</pre>
   </div>
 
   <!-- Add Family Member Modal -->
-  <div class="modal-backdrop" id="familyModal" style="display:none;">
+  <div class="modal-backdrop" id="familyModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="familyModalTitle">
     <div class="modal-card glass-card">
       <div class="modal-header">
-        <h3>Add Household Member</h3>
-        <button class="modal-close" id="closeFamilyModalBtn">&times;</button>
+        <h3 id="familyModalTitle">Add Household Member</h3>
+        <button class="modal-close" id="closeFamilyModalBtn" aria-label="Close dialog">&times;</button>
       </div>
       <form id="addFamilyForm">
         <div class="form-group">
