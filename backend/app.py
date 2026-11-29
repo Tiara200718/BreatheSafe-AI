@@ -461,7 +461,8 @@ def get_air_quality():
         "current": ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "wind_speed_10m", "wind_direction_10m", "weather_code"],
         "timezone": tz_param
     }
-            try:
+
+    try:
         aq_res = http_session.get(
             aq_url,
             params=aq_params,
@@ -499,6 +500,7 @@ def get_air_quality():
         return jsonify({
             "error": "Invalid response received from air quality service."
         }), 502
+        
     try:
         w_res = http_session.get(weather_url, params=weather_params, timeout=5)
         if w_res.status_code == 200:
