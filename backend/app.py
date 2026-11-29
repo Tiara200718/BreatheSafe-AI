@@ -58,16 +58,27 @@ if GEMINI_API_KEY:
         logger.warning(f"Could not initialize Google GenAI SDK: {e}")
 
 # ---------------------------------------------------------
-# Connection Pooling & HTTP Session with Retries
+# Connection Pooling & HTTP Session - Safe Retry Configuration
 # ---------------------------------------------------------
 http_session = requests.Session()
-retries = Retry(
-    total=2,
-    backoff_factor=0.3,
-    status_forcelist=[500, 502, 503, 504],
-    raise_on_status=False
+
+# Disable automatic retries to prevent workers from sleeping
+# for long periods when an upstream API returns HTTP 429.
+safe_retries = Retry(
+    total=0,
+    connect=0,
+    read=0,
+    redirect=0,
+    status=0,
+    respect_retry_after_header=False
 )
-adapter = HTTPAdapter(pool_connections=20, pool_maxsize=20, max_retries=retries)
+
+adapter = HTTPAdapter(
+    pool_connections=10,
+    pool_maxsize=10,
+    max_retries=safe_retries
+)
+
 http_session.mount("https://", adapter)
 http_session.mount("http://", adapter)
 
@@ -450,16 +461,44 @@ def get_air_quality():
         "current": ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "wind_speed_10m", "wind_direction_10m", "weather_code"],
         "timezone": tz_param
     }
+            try:
+        aq_res = http_session.get(
+            aq_url,
+            params=aq_params,
+            timeout=(3, 8)
+        )
 
-    try:
-        aq_res = http_session.get(aq_url, params=aq_params, timeout=6)
+        if aq_res.status_code == 429:
+            logger.warning("Open-Meteo rate limit reached.")
+            return jsonify({
+                "error": "Air quality service is temporarily busy.",
+                "status": "upstream_rate_limited",
+                "message": "Please try again in a few minutes."
+            }), 503
+
         aq_res.raise_for_status()
         aq_data = aq_res.json()
+
+    except requests.exceptions.Timeout:
+        logger.error("Open-Meteo air quality request timed out.")
+        return jsonify({
+            "error": "Air quality service timed out.",
+            "status": "upstream_timeout"
+        }), 504
+
     except requests.exceptions.RequestException as e:
         logger.error(f"Air quality fetch failed: {e}")
-        return jsonify({"error": "Failed to retrieve atmospheric air quality data from Open-Meteo", "details": str(e)}), 502
+        return jsonify({
+            "error": "Failed to retrieve atmospheric air quality data from Open-Meteo.",
+            "details": str(e),
+            "status": "upstream_error"
+        }), 502
 
-    weather_data = {}
+    except ValueError as e:
+        logger.error(f"Invalid Open-Meteo JSON response: {e}")
+        return jsonify({
+            "error": "Invalid response received from air quality service."
+        }), 502
     try:
         w_res = http_session.get(weather_url, params=weather_params, timeout=5)
         if w_res.status_code == 200:
