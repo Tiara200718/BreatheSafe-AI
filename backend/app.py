@@ -501,6 +501,7 @@ def get_air_quality():
             "error": "Invalid response received from air quality service."
         }), 502
         
+    weather_data = {}
     try:
         w_res = http_session.get(weather_url, params=weather_params, timeout=5)
         if w_res.status_code == 200:
