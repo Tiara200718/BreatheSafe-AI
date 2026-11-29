@@ -2643,3 +2643,12 @@ select:focus:not(:focus-visible) {
     scroll-behavior: auto !important;
   }
 }
+
+/* Collapsible desktop sidebar */
+@media (min-width: 769px) {
+  .sidebar { transform: translateX(0); }
+  .sidebar.closed { transform: translateX(-100%); }
+  .main-content { margin-left: var(--sidebar-width); transition: margin-left var(--transition-normal); }
+  .main-content.sidebar-expanded { margin-left: 0; }
+  .mobile-toggle-btn { display: flex; }
+}

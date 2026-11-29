@@ -1,5 +1,5 @@
-/**
- * BreatheSafe AI — Frontend Application Script
+﻿/**
+ * BreatheSafe AI â€” Frontend Application Script
  * Orchestrates Air Quality Intelligence, Leaflet Map, Chart.js Visualizations,
  * Gemini AI Integration, Family Protections, and Sustainability Modules.
  */
@@ -203,8 +203,7 @@ function setupNavigation() {
 
   if (mobileToggle) {
     mobileToggle.addEventListener("click", () => {
-      sidebar.classList.add("open");
-      mobileToggle.setAttribute("aria-expanded", "true");
+      if (window.innerWidth > 768) { const closed = sidebar.classList.toggle("closed"); const main = document.querySelector(".main-content"); if (main) main.classList.toggle("sidebar-expanded", closed); mobileToggle.setAttribute("aria-expanded", String(!closed)); } else { const opened = sidebar.classList.toggle("open"); mobileToggle.setAttribute("aria-expanded", String(opened)); }
     });
   }
   if (mobileClose) {
@@ -229,6 +228,7 @@ function setupNavigation() {
 }
 
 function switchTab(tabId) {
+  window.scrollTo({ top: 0, behavior: "smooth" });
   // Update nav buttons
   document.querySelectorAll(".nav-item").forEach(btn => {
     const isActive = btn.getAttribute("data-tab") === tabId;
@@ -324,7 +324,7 @@ function renderDashboard(data) {
 
   const coordsLabel = document.getElementById("currentCoordsLabel");
   if (coordsLabel) {
-    coordsLabel.textContent = `${data.coordinates.latitude.toFixed(2)}° N, ${data.coordinates.longitude.toFixed(2)}° E`;
+    coordsLabel.textContent = `${data.coordinates.latitude.toFixed(2)}Â° N, ${data.coordinates.longitude.toFixed(2)}Â° E`;
   }
 
   const updatedLabel = document.getElementById("lastUpdatedLabel");
@@ -333,7 +333,7 @@ function renderDashboard(data) {
   // Weather snapshot
   if (weather.temperature !== undefined && weather.temperature !== null) {
     const tempEl = document.getElementById("weatherTemp");
-    if (tempEl) tempEl.textContent = `${Math.round(weather.temperature)}°C`;
+    if (tempEl) tempEl.textContent = `${Math.round(weather.temperature)}Â°C`;
   }
   if (weather.humidity !== undefined && weather.humidity !== null) {
     const humEl = document.getElementById("weatherHumidity");
@@ -405,7 +405,7 @@ function renderDashboard(data) {
   const chatContextPill = document.getElementById("chatContextText");
   if (chatContextPill) {
     chatContextPill.textContent = 
-      `Active Context: ${state.currentLocation.name.split(",")[0]} (US AQI ${usAqi} - ${sevTitle}) • Profile: ${state.activeProfile}`;
+      `Active Context: ${state.currentLocation.name.split(",")[0]} (US AQI ${usAqi} - ${sevTitle}) â€¢ Profile: ${state.activeProfile}`;
   }
 }
 
@@ -522,10 +522,10 @@ function renderHourlyChart(pollutantKey = "us_aqi") {
 
   const pollutantTitles = {
     us_aqi: "US EPA AQI",
-    pm2_5: "PM2.5 (μg/m³)",
-    pm10: "PM10 (μg/m³)",
-    no2: "Nitrogen Dioxide NO₂ (μg/m³)",
-    ozone: "Ground-Level Ozone O₃ (μg/m³)"
+    pm2_5: "PM2.5 (Î¼g/mÂ³)",
+    pm10: "PM10 (Î¼g/mÂ³)",
+    no2: "Nitrogen Dioxide NOâ‚‚ (Î¼g/mÂ³)",
+    ozone: "Ground-Level Ozone Oâ‚ƒ (Î¼g/mÂ³)"
   };
 
   const colors = {
@@ -767,7 +767,7 @@ function renderSearchResults(results) {
     row.innerHTML = `
       <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
       <span class="item-text">${item.label}</span>
-      <span class="item-sub">${item.latitude.toFixed(2)}°, ${item.longitude.toFixed(2)}°</span>
+      <span class="item-sub">${item.latitude.toFixed(2)}Â°, ${item.longitude.toFixed(2)}Â°</span>
     `;
 
     const selectLocation = () => {
@@ -803,7 +803,7 @@ function detectUserLocation() {
     (pos) => {
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
-      const label = `Current GPS Position (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`;
+      const label = `Current GPS Position (${lat.toFixed(2)}Â°, ${lon.toFixed(2)}Â°)`;
       fetchAirQuality(lat, lon, label);
       showToast("Location updated to GPS position!", "success");
     },
@@ -962,7 +962,7 @@ function updateMapMarker(lat, lon, aqi) {
 async function inspectMapCoordinates(lat, lon) {
   const labelEl = document.getElementById("inspectCoordsLabel");
   const aqiEl = document.getElementById("inspectAqiVal");
-  if (labelEl) labelEl.textContent = `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`;
+  if (labelEl) labelEl.textContent = `${lat.toFixed(4)}Â° N, ${lon.toFixed(4)}Â° E`;
   if (aqiEl) aqiEl.textContent = "Querying...";
 
   try {
@@ -976,7 +976,7 @@ async function inspectMapCoordinates(lat, lon) {
     const loadBtn = document.getElementById("loadInspectedLocationBtn");
     if (loadBtn) {
       loadBtn.onclick = () => {
-        const spotName = `Inspected Coordinate (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`;
+        const spotName = `Inspected Coordinate (${lat.toFixed(2)}Â°, ${lon.toFixed(2)}Â°)`;
         fetchAirQuality(lat, lon, spotName);
         switchTab("dashboard");
         showToast("Switched active location.", "success");
@@ -1095,7 +1095,7 @@ async function submitAIChatMessage(userMessage) {
     console.error("Chat error:", err);
     const placeholder = document.getElementById(loadingId);
     if (placeholder) placeholder.remove();
-    appendChatMessage("assistant", `⚠️ ${err.message || "Connection error while consulting Gemini environmental advisor."}`);
+    appendChatMessage("assistant", `âš ï¸ ${err.message || "Connection error while consulting Gemini environmental advisor."}`);
   }
 }
 
@@ -1331,7 +1331,7 @@ function updateVentilationAdvisor() {
     if (winEl) winEl.textContent = "01:00 PM - 03:00 PM";
   } else {
     if (decEl) { decEl.textContent = "Keep Tightly Sealed"; decEl.style.color = "var(--neon-red)"; }
-    if (titleEl) titleEl.textContent = "Windows Closed — Run Mechanical Filtration";
+    if (titleEl) titleEl.textContent = "Windows Closed â€” Run Mechanical Filtration";
     if (descEl) descEl.textContent = "Outdoor pollution exceeds health thresholds. Infiltrating PM2.5 will degrade indoor air. Keep perimeter sealed, run True HEPA purifiers, and use kitchen exhaust on high during cooking.";
     if (iconBox) { iconBox.innerHTML = '<i class="fa-solid fa-shield-halved text-danger" aria-hidden="true"></i>'; iconBox.style.borderColor = "var(--neon-red)"; }
     if (winEl) winEl.textContent = "Avoid Natural Ingress";
@@ -1369,7 +1369,7 @@ function renderDailyPlanner() {
       time: "13:00 - 17:00",
       label: "Exercise & Afternoon Movement",
       aqiOffset: -10,
-      title: aqi > 100 ? "⚠️ Indoor Exercise Only" : "✅ Outdoor Cardio Permissible",
+      title: aqi > 100 ? "âš ï¸ Indoor Exercise Only" : "âœ… Outdoor Cardio Permissible",
       desc: aqi > 100
         ? "CRITICAL RULE: Outdoor intense aerobic workout is NOT recommended today. Hyperventilation bypasses nasal defense and drives microscopic soot into capillaries. Choose indoor gym or home yoga."
         : "Afternoon atmospheric mixing disperses surface particulate concentrations. Ideal time window for running or outdoor sports."
@@ -1492,7 +1492,7 @@ function renderSimulatorComparisonChart(dist) {
 
   if (state.simChart) {
     state.simChart.data.labels = labels;
-    state.simChart.data.datasets[0].label = `Grams CO₂ Generated (${dist} km trip)`;
+    state.simChart.data.datasets[0].label = `Grams COâ‚‚ Generated (${dist} km trip)`;
     state.simChart.data.datasets[0].data = emissions;
     state.simChart.update();
   } else {
@@ -1501,7 +1501,7 @@ function renderSimulatorComparisonChart(dist) {
       data: {
         labels: labels,
         datasets: [{
-          label: `Grams CO₂ Generated (${dist} km trip)`,
+          label: `Grams COâ‚‚ Generated (${dist} km trip)`,
           data: emissions,
           backgroundColor: [
             'rgba(239, 71, 111, 0.75)',
@@ -1571,7 +1571,7 @@ function setupTracker() {
       updateTrackerUI();
       renderWeeklyChart();
       form.reset();
-      showToast(`Logged action! +${pts} Eco Points earned & ${co2} kg CO₂ saved.`, "success");
+      showToast(`Logged action! +${pts} Eco Points earned & ${co2} kg COâ‚‚ saved.`, "success");
     });
   }
 
@@ -1605,7 +1605,7 @@ function updateTrackerUI() {
       </div>
       <div class="item-gains">
         <span class="text-cyan">+${item.points} pts</span>
-        <span class="text-green">${item.co2Kg} kg CO₂</span>
+        <span class="text-green">${item.co2Kg} kg COâ‚‚</span>
       </div>
     `;
     fragment.appendChild(row);
@@ -1632,7 +1632,7 @@ function renderWeeklyChart() {
       data: {
         labels: days,
         datasets: [{
-          label: "Estimated CO₂ Avoided (kg)",
+          label: "Estimated COâ‚‚ Avoided (kg)",
           data: co2Data,
           borderColor: "#00F5A0",
           backgroundColor: "rgba(0, 245, 160, 0.15)",
@@ -1793,7 +1793,7 @@ function setupAutoRefresh() {
   const freq = state.autoRefreshIntervalSecs;
   if (freq <= 0) {
     const cdLabel = document.getElementById("refreshCountdownLabel");
-    if (cdLabel) cdLabel.textContent = "• Manual Refresh";
+    if (cdLabel) cdLabel.textContent = "â€¢ Manual Refresh";
     return;
   }
 
@@ -1807,7 +1807,7 @@ function setupAutoRefresh() {
     const secs = state.refreshCountdown % 60;
     const label = document.getElementById("refreshCountdownLabel");
     if (label) {
-      label.textContent = `• auto-refresh in ${mins}m ${secs < 10 ? '0' : ''}${secs}s`;
+      label.textContent = `â€¢ auto-refresh in ${mins}m ${secs < 10 ? '0' : ''}${secs}s`;
     }
   }, 1000);
 
@@ -1864,3 +1864,9 @@ function hexToRgba(hex, alpha) {
 function roundToTwo(num) {
   return typeof num === "number" ? Math.round(num * 100) / 100 : num;
 }
+
+
+
+
+
+
