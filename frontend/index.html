@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BreatheSafe AI — Breathe Smarter. Live Healthier.</title>
+  <meta name="description" content="Advanced AI-powered environmental intelligence dashboard for urban air pollution, winter smog alerts, indoor air protection, and sustainable lifestyle alternatives.">
+
+  <!-- Favicon SVG -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍃</text></svg>">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+  <!-- Application Container -->
+  <div class="app-layout">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <div class="logo-icon-glow">
+            <i class="fa-solid fa-wind brand-icon"></i>
+          </div>
+          <div class="brand-text">
+            <h2>BreatheSafe<span class="ai-badge">AI</span></h2>
+            <span class="tagline">Environmental Intelligence</span>
+          </div>
+        </div>
+        <button class="mobile-close-btn" id="mobileCloseBtn" aria-label="Close Navigation">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">MONITORING</div>
+        <button class="nav-item active" data-tab="dashboard">
+          <i class="fa-solid fa-gauge-high"></i>
+          <span>Live Dashboard</span>
+          <span class="nav-pulse" id="aqiStatusDot"></span>
+        </button>
+        <button class="nav-item" data-tab="map">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Interactive Map</span>
+        </button>
+        <button class="nav-item" data-tab="ai-assistant">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Gemini AI Assistant</span>
+          <span class="badge-gemini">2.5</span>
+        </button>
+
+        <div class="nav-group-title">FAMILY & INDOOR</div>
+        <button class="nav-item" data-tab="family">
+          <i class="fa-solid fa-people-roof"></i>
+          <span>Family Protection</span>
+        </button>
+        <button class="nav-item" data-tab="indoor">
+          <i class="fa-solid fa-house-chimney-window"></i>
+          <span>Indoor Air Advisor</span>
+        </button>
+        <button class="nav-item" data-tab="planner">
+          <i class="fa-solid fa-calendar-day"></i>
+          <span>Smart Daily Planner</span>
+        </button>
+
+        <div class="nav-group-title">SUSTAINABILITY</div>
+        <button class="nav-item" data-tab="simulator">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Eco Impact Simulator</span>
+        </button>
+        <button class="nav-item" data-tab="tracker">
+          <i class="fa-solid fa-leaf"></i>
+          <span>Eco Action Tracker</span>
+          <span class="points-pill" id="sidebarPointsBadge">0 pts</span>
+        </button>
+        <button class="nav-item" data-tab="community">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Community & Ranks</span>
+        </button>
+
+        <div class="nav-group-title">SYSTEM</div>
+        <button class="nav-item" data-tab="settings">
+          <i class="fa-solid fa-gear"></i>
+          <span>Settings & Config</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer Status -->
+      <div class="sidebar-footer">
+        <div class="engine-status-card">
+          <div class="engine-indicator">
+            <span class="status-dot green"></span>
+            <span class="engine-name" id="backendEngineIndicator">Open-Meteo & Gemini</span>
+          </div>
+          <div class="engine-subtext" id="backendStatusSubtext">Atmospheric Models Active</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Navigation Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle-btn" id="mobileToggleBtn" aria-label="Open Navigation">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
+          <!-- Search Bar for City Geocoding -->
+          <div class="search-container">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="citySearchInput" placeholder="Search any city or coordinates (e.g. Delhi, London, Tokyo)..." autocomplete="off">
+            <button class="search-clear-btn" id="searchClearBtn" style="display:none;"><i class="fa-solid fa-xmark"></i></button>
+            <div class="search-results-dropdown" id="searchResultsDropdown"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- GPS Location Button -->
+          <button class="action-btn" id="geoLocateBtn" title="Detect Current GPS Location">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span class="btn-text">My Location</span>
+          </button>
+
+          <!-- Refresh Button -->
+          <button class="action-btn" id="refreshBtn" title="Refresh Air Quality Data">
+            <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
+            <span class="btn-text">Refresh</span>
+          </button>
+
+          <!-- Quick Household Profile Selector -->
+          <div class="profile-quick-select">
+            <label for="topbarProfileSelect" class="visually-hidden">Household Profile</label>
+            <i class="fa-solid fa-user-shield"></i>
+            <select id="topbarProfileSelect" title="Active Household Profile">
+              <option value="General Adult">General Adult</option>
+              <option value="Child (Under 12)">Child (Under 12)</option>
+              <option value="Older Adult (65+)">Older Adult (65+)</option>
+              <option value="Respiratory Sensitivity / Asthma">Asthma / Sensitive</option>
+              <option value="Pregnancy">Pregnancy</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <!-- Active Location & Alert Banner -->
+      <div class="location-banner">
+        <div class="loc-details">
+          <div class="loc-title">
+            <i class="fa-solid fa-location-dot"></i>
+            <h1 id="currentLocationName">Chennai, Tamil Nadu, India</h1>
+            <span class="coords-badge" id="currentCoordsLabel">13.08° N, 80.27° E</span>
+          </div>
+          <div class="loc-timestamp">
+            <i class="fa-regular fa-clock"></i>
+            <span id="lastUpdatedLabel">Updating atmospheric data...</span>
+            <span class="refresh-countdown" id="refreshCountdownLabel">• auto-refresh in 5m</span>
+          </div>
+        </div>
+        <div class="loc-quick-metrics" id="weatherSnapshot">
+          <div class="weather-chip">
+            <i class="fa-solid fa-temperature-half"></i>
+            <span id="weatherTemp">--°C</span>
+          </div>
+          <div class="weather-chip">
+            <i class="fa-solid fa-droplet"></i>
+            <span id="weatherHumidity">--%</span>
+          </div>
+          <div class="weather-chip">
+            <i class="fa-solid fa-wind"></i>
+            <span id="weatherWind">-- km/h</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scientific Model-Based Disclaimer Notice -->
+      <div class="disclaimer-banner">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>
+          <strong>Atmospheric Model Data:</strong> Open-Meteo European (CAMS) & Global (NOAA GFS) atmospheric simulations represent regional grid air mass estimates. They are scientific models and not localized street-level micro-sensor readings. Forecasts are predictive.
+        </span>
+      </div>
+
+      <!-- TAB SECTIONS -->
+
+      <!-- ============================================== -->
+      <!-- MODULE 1: DASHBOARD                            -->
+      <!-- ============================================== -->
+      <section class="tab-content active" id="tab-dashboard">
+        <!-- Dashboard Grid -->
+        <div class="dashboard-hero-grid">
+          <!-- Main Hero AQI Card -->
+          <div class="glass-card hero-aqi-card" id="heroAqiCard">
+            <div class="hero-card-header">
+              <span class="section-badge">PRIMARY AIR QUALITY INDEX</span>
+              <span class="severity-pill" id="aqiSeverityBadge">Loading...</span>
+            </div>
+
+            <div class="hero-aqi-body">
+              <div class="aqi-circle-container">
+                <div class="aqi-ring" id="aqiRing">
+                  <div class="aqi-value-box">
+                    <span class="aqi-number" id="usAqiValue">--</span>
+                    <span class="aqi-standard">US EPA AQI</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="aqi-hero-info">
+                <h3 class="severity-title" id="aqiSeverityTitle">Analyzing Atmosphere...</h3>
+                <p class="health-message" id="aqiHealthMessage">
+                  Retrieving real-time multi-pollutant atmospheric grids for this location.
+                </p>
+
+                <div class="aqi-secondary-row">
+                  <div class="metric-pill">
+                    <span class="label">European AQI</span>
+                    <strong class="value" id="europeanAqiValue">--</strong>
+                    <span class="sub" id="europeanAqiLabel">--</span>
+                  </div>
+                  <div class="metric-pill">
+                    <span class="label">Dominant Pollutant</span>
+                    <strong class="value text-cyan" id="dominantPollutantValue">PM2.5</strong>
+                    <span class="sub">Fine particulate</span>
+                  </div>
+                  <div class="metric-pill">
+                    <span class="label">Profile Warning</span>
+                    <strong class="value text-warning" id="activeProfileRisk">Moderate</strong>
+                    <span class="sub" id="activeProfileLabel">General Adult</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Precautionary Recommendation Bar -->
+            <div class="hero-advisory-bar" id="heroAdvisoryBar">
+              <div class="advisory-icon"><i class="fa-solid fa-shield-virus"></i></div>
+              <div class="advisory-text" id="heroAdvisoryText">
+                Generating protective guidance tailored to current particulate load and household vulnerability...
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick AI Assistant Action Card -->
+          <div class="glass-card ai-quick-card">
+            <div class="card-header">
+              <div class="header-title">
+                <i class="fa-solid fa-brain-circuit text-cyan"></i>
+                <h3>Gemini Environmental Intel</h3>
+              </div>
+              <span class="badge-gemini">Live AI</span>
+            </div>
+            <p class="quick-card-desc">
+              Ask Gemini AI about outdoor safety, masks, indoor filtration, or school commute risks for the current air reading.
+            </p>
+            <div class="quick-prompt-chips">
+              <button class="chip-btn" data-prompt="Is it safe for children to play sports outdoors today?">
+                🏃 Sports safety?
+              </button>
+              <button class="chip-btn" data-prompt="What type of mask is required for PM2.5 at this level?">
+                😷 N95 vs Cloth?
+              </button>
+              <button class="chip-btn" data-prompt="How should I configure my indoor HEPA purifier right now?">
+                🏠 Indoor purifiers?
+              </button>
+            </div>
+            <div class="quick-input-box">
+              <input type="text" id="quickAiInput" placeholder="Ask AI about this air quality...">
+              <button class="send-quick-ai-btn" id="quickAiSubmitBtn" aria-label="Send Query">
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pollutant Detail Cards Grid -->
+        <div class="section-title-row">
+          <div>
+            <h2>Atmospheric Pollutants Breakdown</h2>
+            <p class="section-subtitle">Real-time concentrations vs World Health Organization (WHO) safety thresholds</p>
+          </div>
+          <span class="model-tag"><i class="fa-solid fa-satellite"></i> CAMS / GFS Model Grids</span>
+        </div>
+
+        <div class="pollutants-grid" id="pollutantsGrid">
+          <!-- Dynamically populated by script.js -->
+          <div class="loading-placeholder">Loading atmospheric pollutants...</div>
+        </div>
+
+        <!-- 48-Hour Hourly Trend Chart -->
+        <div class="glass-card chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Hourly Pollution Forecast & Trends</h3>
+              <p class="chart-subtitle">48-Hour predictive trajectory for planning exposure windows</p>
+            </div>
+            <div class="chart-controls">
+              <button class="chart-tab-btn active" data-pollutant="us_aqi">US AQI</button>
+              <button class="chart-tab-btn" data-pollutant="pm2_5">PM2.5</button>
+              <button class="chart-tab-btn" data-pollutant="pm10">PM10</button>
+              <button class="chart-tab-btn" data-pollutant="no2">NO₂</button>
+              <button class="chart-tab-btn" data-pollutant="ozone">Ozone</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="hourlyAqiChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Structured AI Recommendations Carousel/Grid -->
+        <div class="section-title-row">
+          <div>
+            <h2>Personalized Action Plan</h2>
+            <p class="section-subtitle">Scientifically validated steps tailored to current AQI and household profile</p>
+          </div>
+          <button class="btn-ghost" id="regenerateRecsBtn">
+            <i class="fa-solid fa-rotate"></i> Regenerate with AI
+          </button>
+        </div>
+
+        <div class="recommendations-grid" id="recommendationsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 2: INTERACTIVE MAP                      -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-map">
+        <div class="map-layout">
+          <div class="map-sidebar glass-card">
+            <div class="card-header">
+              <h3>Global City Presets</h3>
+              <span class="badge-sub">Click to Inspect</span>
+            </div>
+            <p class="map-sidebar-desc">
+              Select key global metropolises or click any location on the map to query regional atmospheric pollution.
+            </p>
+
+            <div class="city-preset-list" id="cityPresetList">
+              <!-- Dynamically populated -->
+            </div>
+
+            <div class="map-inspection-box" id="mapInspectionBox">
+              <h4>Selected Coordinates</h4>
+              <p id="inspectCoordsLabel">13.0827° N, 80.2707° E</p>
+              <div class="inspect-aqi-stat">
+                <span class="label">Estimated AQI:</span>
+                <span class="val" id="inspectAqiVal">--</span>
+              </div>
+              <button class="btn-primary w-full" id="loadInspectedLocationBtn">
+                <i class="fa-solid fa-crosshairs"></i> Set as Active Location
+              </button>
+            </div>
+          </div>
+
+          <div class="map-view-wrapper glass-card">
+            <div id="pollutionMap" class="leaflet-map-canvas"></div>
+            <div class="map-overlay-legend">
+              <div class="legend-title">EPA AQI Levels</div>
+              <div class="legend-scale">
+                <span style="background:#00F5A0;">0-50 Good</span>
+                <span style="background:#FFD166;">51-100 Mod</span>
+                <span style="background:#FF9F1C;">101-150 USG</span>
+                <span style="background:#EF476F;">151-200 Unh</span>
+                <span style="background:#9D4EDD;">201-300 V.Unh</span>
+                <span style="background:#7209B7;">301+ Haz</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 3: GEMINI AI ASSISTANT                  -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-ai-assistant">
+        <div class="ai-chat-layout glass-card">
+          <div class="chat-header">
+            <div class="chat-agent-info">
+              <div class="agent-avatar">
+                <i class="fa-solid fa-robot"></i>
+              </div>
+              <div>
+                <h3>BreatheSafe AI Environmental Advisor</h3>
+                <p class="agent-status">
+                  <span class="status-dot green"></span>
+                  Grounded with live Open-Meteo atmospheric data & Google Gemini SDK
+                </p>
+              </div>
+            </div>
+            <div class="chat-header-actions">
+              <button class="btn-ghost" id="clearChatBtn" title="Clear conversation history">
+                <i class="fa-solid fa-trash-can"></i> Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Context Pill -->
+          <div class="chat-context-pill">
+            <i class="fa-solid fa-circle-nodes"></i>
+            <span id="chatContextText">Active Context: Delhi (AQI 168 - Unhealthy) • Profile: General Adult</span>
+          </div>
+
+          <!-- Message History -->
+          <div class="chat-messages" id="chatMessages">
+            <!-- Initial Welcome Message -->
+            <div class="chat-message assistant">
+              <div class="msg-avatar"><i class="fa-solid fa-wind"></i></div>
+              <div class="msg-bubble">
+                <p><strong>Hello! I am BreatheSafe AI</strong>, your environmental health and public exposure advisor.</p>
+                <p>I have ingested the live atmospheric readings for your location. You can ask me:</p>
+                <ul>
+                  <li>How today's PM2.5 and Ozone levels affect exercise, commuting, or school outdoor play.</li>
+                  <li>How to choose and properly wear high-efficiency respirators (N95/KF94 vs standard masks).</li>
+                  <li>Indoor air quality protocols (ventilation windows, HEPA CADR sizing, cooking exhaust).</li>
+                  <li>Scientific mechanisms: why particulate matter affects vascular and respiratory pathways.</li>
+                </ul>
+                <p class="medical-disclaimer-note">
+                  <em>Disclaimer: I provide environmental and precautionary exposure guidance, not clinical medical diagnoses or prescriptions.</em>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Suggested Starter Prompts -->
+          <div class="chat-suggestions" id="chatSuggestions">
+            <button class="prompt-pill" data-prompt="Can I go for an outdoor morning jog with the current AQI?">
+              🏃 Morning jog safety?
+            </button>
+            <button class="prompt-pill" data-prompt="What precautions should I take for a toddler in this smog?">
+              👶 Toddler precautions
+            </button>
+            <button class="prompt-pill" data-prompt="Should I open windows today for ventilation or keep them sealed?">
+              🪟 Open windows or seal?
+            </button>
+            <button class="prompt-pill" data-prompt="Explain why PM2.5 is more dangerous than coarse dust.">
+              🔬 Why is PM2.5 toxic?
+            </button>
+          </div>
+
+          <!-- Chat Input Bar -->
+          <form class="chat-input-bar" id="chatForm">
+            <input type="text" id="chatInput" placeholder="Ask about air pollution, health precautions, masks, indoor filtration..." autocomplete="off">
+            <button type="submit" id="chatSubmitBtn" aria-label="Send Message">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 4: FAMILY PROTECTION                    -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-family">
+        <div class="section-title-row">
+          <div>
+            <h2>Household Air Protection Profiles</h2>
+            <p class="section-subtitle">Tailored physiological vulnerability assessments and actionable safety thresholds</p>
+          </div>
+          <button class="btn-primary" id="addFamilyMemberBtn">
+            <i class="fa-solid fa-user-plus"></i> Add Household Member
+          </button>
+        </div>
+
+        <!-- Household Members Roster -->
+        <div class="family-roster-grid" id="familyRosterGrid">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Vulnerability Matrix Reference -->
+        <div class="glass-card matrix-card">
+          <h3>Vulnerability Sensitivity Matrix</h3>
+          <p class="card-desc">How varying demographic profiles interact with particulate and gas concentrations:</p>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Vulnerability Group</th>
+                  <th>Biological Vulnerability Mechanism</th>
+                  <th>Precautionary Action Trigger</th>
+                  <th>Key Mitigation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Children & Infants</strong></td>
+                  <td>Faster ventilation rate per kg body mass; immature pulmonary immune defenses.</td>
+                  <td>US AQI &gt; 100</td>
+                  <td>Move aerobic athletics indoors; install HEPA in nursery/bedroom.</td>
+                </tr>
+                <tr>
+                  <td><strong>Older Adults (65+)</strong></td>
+                  <td>Reduced cardiovascular reserve; higher susceptibility to systemic vascular inflammation.</td>
+                  <td>US AQI &gt; 100</td>
+                  <td>Strictly avoid heavy outdoor exertion; maintain indoor air filtration.</td>
+                </tr>
+                <tr>
+                  <td><strong>Asthma & COPD</strong></td>
+                  <td>Hyper-reactive bronchial airways triggered by PM2.5, SO₂, and NO₂ oxidative stress.</td>
+                  <td>US AQI &gt; 75</td>
+                  <td>Keep rescue inhaler accessible; wear sealed N95 near traffic; avoid cold smog.</td>
+                </tr>
+                <tr>
+                  <td><strong>Healthy Adults</strong></td>
+                  <td>Tolerant to transient spikes; cumulative chronic exposure causes microvascular aging.</td>
+                  <td>US AQI &gt; 150</td>
+                  <td>Limit heavy prolonged cardio near highways; switch car AC to recirculate.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 5: INDOOR AIR ADVISOR                   -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-indoor">
+        <div class="indoor-layout">
+          <!-- Ventilation Index Hero -->
+          <div class="glass-card ventilation-hero-card" id="ventilationHeroCard">
+            <div class="vent-status-icon" id="ventStatusIcon">
+              <i class="fa-solid fa-window-maximize"></i>
+            </div>
+            <div class="vent-status-content">
+              <span class="section-badge">SMART VENTILATION ADVISOR</span>
+              <h2 id="ventStatusTitle">Determining Ideal Ventilation Window...</h2>
+              <p id="ventStatusDesc">
+                Comparing indoor accumulation risks against outdoor ambient particulate ingress.
+              </p>
+              <div class="vent-metrics-row">
+                <div class="vent-metric">
+                  <span class="label">Outdoor AQI</span>
+                  <span class="val text-cyan" id="ventOutdoorAqi">--</span>
+                </div>
+                <div class="vent-metric">
+                  <span class="label">Ventilation Decision</span>
+                  <span class="val" id="ventRecommendation">Keep Closed</span>
+                </div>
+                <div class="vent-metric">
+                  <span class="label">Best Forecast Window</span>
+                  <span class="val" id="ventBestWindow">12:00 PM - 02:00 PM</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Room Specific Advisor Cards -->
+          <div class="section-title-row">
+            <div>
+              <h2>Room-by-Room Air Defense</h2>
+              <p class="section-subtitle">Targeted interventions for high-exposure zones in your living space</p>
+            </div>
+          </div>
+
+          <div class="room-advisor-grid">
+            <!-- Bedroom Sanctuary -->
+            <div class="glass-card room-card">
+              <div class="room-card-header">
+                <i class="fa-solid fa-bed room-icon"></i>
+                <div>
+                  <h4>Master & Children's Bedrooms</h4>
+                  <span class="room-tag">Priority 1 Sanctuary</span>
+                </div>
+              </div>
+              <ul class="room-checklist">
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Airtight Perimeter:</strong> Check window weatherstripping to prevent nighttime particulate drafts.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Continuous HEPA:</strong> Run True HEPA (CADR suited for room sq ft) on low/medium whisper mode all night.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Zero Secondary Smog:</strong> Avoid scented candles, incense, or aerosol room sprays which create ultrafine VOC spikes.</li>
+              </ul>
+            </div>
+
+            <!-- Kitchen -->
+            <div class="glass-card room-card">
+              <div class="room-card-header">
+                <i class="fa-solid fa-kitchen-set room-icon"></i>
+                <div>
+                  <h4>Kitchen & Cooking Zone</h4>
+                  <span class="room-tag">Source Control</span>
+                </div>
+              </div>
+              <ul class="room-checklist">
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Exhaust Hood Pre-Activation:</strong> Turn on range hood 1 minute before igniting stoves or heating oils.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Back Burner Preference:</strong> Back burners capture up to 80% more cooking fumes into range hoods than front burners.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>High-Heat Frying Caution:</strong> Frying oils past smoke point generates acute PM2.5 concentrations exceeding 500 μg/m³.</li>
+              </ul>
+            </div>
+
+            <!-- Living Room -->
+            <div class="glass-card room-card">
+              <div class="room-card-header">
+                <i class="fa-solid fa-couch room-icon"></i>
+                <div>
+                  <h4>Living Room & High-Traffic Hallways</h4>
+                  <span class="room-tag">Dust Suppression</span>
+                </div>
+              </div>
+              <ul class="room-checklist">
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Shoe-Free Entry:</strong> Up to 60% of lead, pesticides, and road dust enter homes on shoe soles.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>Damp Microfiber Dusting:</strong> Dry feather dusters resuspend inhalable PM10; use damp cloths instead.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>HEPA Vacuuming:</strong> Use vacuum cleaners with certified sealed HEPA exhaust to prevent particulate re-emission.</li>
+              </ul>
+            </div>
+
+            <!-- Scientific Myth Buster -->
+            <div class="glass-card room-card mythbuster-card">
+              <div class="room-card-header">
+                <i class="fa-solid fa-flask-vial room-icon text-warning"></i>
+                <div>
+                  <h4>Scientific Reality: Houseplants</h4>
+                  <span class="room-tag warning">Scientific Myth Buster</span>
+                </div>
+              </div>
+              <p class="myth-text">
+                <strong>Myth:</strong> "Common potted houseplants clean toxic smog and VOCs in your living room."<br>
+                <strong>Scientific Consensus:</strong> Peer-reviewed atmospheric studies show that real-world residential air exchange rates (0.5 to 1.0 ACH) vastly overwhelm the negligible phytoremediation rates of potted plants. <strong>Mechanical True HEPA filtration and source control are non-negotiable</strong> for harmful particulate smog.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 6: SMART DAILY PLANNER                  -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-planner">
+        <div class="planner-layout">
+          <div class="section-title-row">
+            <div>
+              <h2>Dynamic Daily Smog Defense Schedule</h2>
+              <p class="section-subtitle">Smart scheduling based on forecast thermal inversions and rush-hour spikes</p>
+            </div>
+            <div class="planner-lifestyle-filters">
+              <label for="plannerLifestyleSelect" class="visually-hidden">Lifestyle Archetype</label>
+              <select id="plannerLifestyleSelect">
+                <option value="commuter">Daily Office Commuter</option>
+                <option value="fitness">Outdoor Fitness Enthusiast</option>
+                <option value="family">Family with School Children</option>
+                <option value="wfh">Work From Home / Remote</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Time Blocks Timeline -->
+          <div class="timeline-container" id="plannerTimeline">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 7: ECO IMPACT SIMULATOR                 -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-simulator">
+        <div class="simulator-layout">
+          <div class="glass-card sim-control-card">
+            <div class="card-header">
+              <h3>Mobility Emissions Simulator</h3>
+              <span class="badge-sub">DEFRA / EEA Factors</span>
+            </div>
+            <p class="sim-desc">
+              Model your daily commute and compare the carbon footprint of transport choices against a solo petrol car.
+            </p>
+
+            <div class="sim-input-group">
+              <label for="simDistanceSlider">One-Way Commute Distance: <strong id="simDistanceDisplay" class="text-cyan">15 km</strong></label>
+              <input type="range" id="simDistanceSlider" min="1" max="80" value="15" step="1">
+              <div class="slider-ticks">
+                <span>1 km</span>
+                <span>20 km</span>
+                <span>40 km</span>
+                <span>60 km</span>
+                <span>80 km</span>
+              </div>
+            </div>
+
+            <div class="sim-input-group">
+              <label>Select Alternative Transport Mode to Compare:</label>
+              <div class="mode-selector-grid" id="modeSelectorGrid">
+                <button class="mode-btn active" data-mode="metro_train">
+                  <i class="fa-solid fa-train-subway"></i>
+                  <span>Metro / Rail</span>
+                  <small>28 g/km</small>
+                </button>
+                <button class="mode-btn" data-mode="bus">
+                  <i class="fa-solid fa-bus"></i>
+                  <span>Urban Bus</span>
+                  <small>68 g/km</small>
+                </button>
+                <button class="mode-btn" data-mode="carpool_2">
+                  <i class="fa-solid fa-user-group"></i>
+                  <span>Carpool (2)</span>
+                  <small>85 g/km</small>
+                </button>
+                <button class="mode-btn" data-mode="car_ev">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span>Electric Car</span>
+                  <small>45 g/km</small>
+                </button>
+                <button class="mode-btn" data-mode="bicycle">
+                  <i class="fa-solid fa-bicycle"></i>
+                  <span>Bicycle</span>
+                  <small>0 g/km</small>
+                </button>
+                <button class="mode-btn" data-mode="walking">
+                  <i class="fa-solid fa-person-walking"></i>
+                  <span>Walking</span>
+                  <small>0 g/km</small>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulator Output Metrics -->
+          <div class="sim-results-grid">
+            <div class="glass-card stat-box highlight-green">
+              <div class="stat-icon"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+              <div class="stat-val" id="simCo2Avoided">2.13 kg</div>
+              <div class="stat-label">Estimated CO₂ Avoided per Trip</div>
+              <div class="stat-sub" id="simVsSoloNotice">vs Solo Petrol Car (170g/km)</div>
+            </div>
+
+            <div class="glass-card stat-box">
+              <div class="stat-icon"><i class="fa-solid fa-tree"></i></div>
+              <div class="stat-val text-green" id="simTreeDays">35.7</div>
+              <div class="stat-label">Tree-Days Equivalent Sequestration</div>
+              <div class="stat-sub">Based on ~59.6g CO₂ absorbed per mature tree/day</div>
+            </div>
+
+            <div class="glass-card stat-box">
+              <div class="stat-icon"><i class="fa-solid fa-gas-pump"></i></div>
+              <div class="stat-val text-cyan" id="simFuelSaved">$1.69</div>
+              <div class="stat-label">Estimated Fuel Cost Saved</div>
+              <div class="stat-sub" id="simLitersSaved">~1.13 L petrol equivalent</div>
+            </div>
+
+            <div class="glass-card stat-box">
+              <div class="stat-icon"><i class="fa-solid fa-smog"></i></div>
+              <div class="stat-val text-warning" id="simNoxReduction">~4.5 g</div>
+              <div class="stat-label">Estimated NOx & Soot Prevented</div>
+              <div class="stat-sub">Direct reduction in urban ground-level precursor smog</div>
+            </div>
+          </div>
+
+          <!-- Comparison Bar Breakdown -->
+          <div class="glass-card full-sim-chart-card">
+            <h3>Emissions Comparison (g CO₂ for this trip)</h3>
+            <div class="chart-container" style="height: 240px;">
+              <canvas id="simComparisonChart"></canvas>
+            </div>
+            <p class="chart-footer-disclaimer">
+              *Documented assumption: Calculations utilize verified life-cycle emission averages compiled by the European Environment Agency (EEA) and UK DEFRA. Figures represent mathematical estimates, not measured tailpipe sensors.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 8: ECO IMPACT TRACKER                   -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-tracker">
+        <div class="tracker-layout">
+          <!-- User Personal Summary -->
+          <div class="tracker-summary-grid">
+            <div class="glass-card tracker-stat-card">
+              <div class="stat-top">
+                <span class="label">Total CO₂ Avoided</span>
+                <i class="fa-solid fa-earth-americas text-green"></i>
+              </div>
+              <div class="number text-green" id="trackerTotalCo2">38.6 kg</div>
+              <span class="trend">+4.2 kg this week</span>
+            </div>
+
+            <div class="glass-card tracker-stat-card">
+              <div class="stat-top">
+                <span class="label">Eco Score</span>
+                <i class="fa-solid fa-award text-cyan"></i>
+              </div>
+              <div class="number text-cyan" id="trackerTotalPoints">340 pts</div>
+              <span class="trend">Level 3: Eco Pioneer</span>
+            </div>
+
+            <div class="glass-card tracker-stat-card">
+              <div class="stat-top">
+                <span class="label">Actions Logged</span>
+                <i class="fa-solid fa-list-check text-purple"></i>
+              </div>
+              <div class="number text-purple" id="trackerTotalActions">14</div>
+              <span class="trend">Last logged today</span>
+            </div>
+          </div>
+
+          <!-- Log New Action Panel -->
+          <div class="glass-card log-action-card">
+            <div class="card-header">
+              <h3>Log Today's Sustainable Air Action</h3>
+              <span class="badge-gemini">Instant Points</span>
+            </div>
+            <form id="logActionForm" class="log-form-grid">
+              <div class="form-group">
+                <label for="actionSelect">Choose Action Completed:</label>
+                <select id="actionSelect">
+                  <option value="metro" data-pts="50" data-co2="2.1">Rode Metro/Train instead of driving (15 km) [+50 pts, ~2.1 kg CO₂]</option>
+                  <option value="bus" data-pts="40" data-co2="1.5">Took Urban Bus instead of driving (10 km) [+40 pts, ~1.5 kg CO₂]</option>
+                  <option value="bicycle" data-pts="45" data-co2="1.7">Cycled or Walked for commute/errand (10 km) [+45 pts, ~1.7 kg CO₂]</option>
+                  <option value="carpool" data-pts="35" data-co2="1.2">Carpool trip with 2+ passengers [+35 pts, ~1.2 kg CO₂]</option>
+                  <option value="hepa_sanctuary" data-pts="30" data-co2="0.3">Created sealed clean air bedroom sanctuary [+30 pts]</option>
+                  <option value="stove_vent" data-pts="20" data-co2="0.1">Used range hood exhaust during all cooking [+20 pts]</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="actionNotes">Optional Notes / Details:</label>
+                <input type="text" id="actionNotes" placeholder="e.g. Commute to downtown office via Blue Line">
+              </div>
+
+              <button type="submit" class="btn-primary" id="logActionSubmitBtn">
+                <i class="fa-solid fa-plus"></i> Record Action & Earn Points
+              </button>
+            </form>
+          </div>
+
+          <!-- Weekly Progress Chart & Activity History -->
+          <div class="tracker-history-grid">
+            <div class="glass-card chart-card">
+              <h3>Weekly Avoided Emissions Trajectory</h3>
+              <p class="chart-subtitle">7-Day rolling log of estimated CO₂ preserved (kg)</p>
+              <div class="chart-container" style="height: 220px;">
+                <canvas id="weeklyProgressChart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-card history-card">
+              <h3>Recent Logged Actions</h3>
+              <div class="action-history-list" id="actionHistoryList">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 9: COMMUNITY CHALLENGES & LEADERBOARD   -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-community">
+        <div class="community-layout">
+          <div class="section-title-row">
+            <div>
+              <h2>Community Clean Air Challenges</h2>
+              <p class="section-subtitle">Collaborate with fellow city residents to reduce collective urban emissions</p>
+            </div>
+            <span class="badge-sub"><i class="fa-solid fa-database"></i> Demo Data (Supabase Ready)</span>
+          </div>
+
+          <!-- Active Challenges Grid -->
+          <div class="challenges-grid" id="communityChallengesGrid">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Community Leaderboard -->
+          <div class="glass-card leaderboard-card">
+            <div class="card-header">
+              <div class="header-title">
+                <i class="fa-solid fa-ranking-star text-cyan"></i>
+                <h3>Regional Air Defense Leaderboard</h3>
+              </div>
+              <span class="demo-tag">Live Session Sync</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table leaderboard-table" id="leaderboardTable">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Contributor</th>
+                    <th>City</th>
+                    <th>Badge</th>
+                    <th>CO₂ Avoided</th>
+                    <th>Points</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardTbody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- MODULE 10: SETTINGS                            -->
+      <!-- ============================================== -->
+      <section class="tab-content" id="tab-settings">
+        <div class="settings-layout">
+          <div class="glass-card settings-section">
+            <div class="card-header">
+              <h3>Google Gemini AI Configuration</h3>
+              <span class="badge-gemini">API Key</span>
+            </div>
+            <p class="settings-desc">
+              BreatheSafe AI uses the Google GenAI SDK. If you haven't set <code>GEMINI_API_KEY</code> in the backend <code>.env</code> file, you can enter your custom API key here. It is stored securely in your browser session.
+            </p>
+            <div class="settings-form-row">
+              <label for="customGeminiKeyInput">Gemini API Key:</label>
+              <div class="input-with-action">
+                <input type="password" id="customGeminiKeyInput" placeholder="AIzaSy...">
+                <button class="btn-secondary" id="saveGeminiKeyBtn">Save Key</button>
+              </div>
+            </div>
+            <div class="gemini-key-status" id="geminiKeyStatusNotice">
+              <i class="fa-solid fa-shield-halved"></i> Backend key or rule-based fallback active.
+            </div>
+          </div>
+
+          <div class="glass-card settings-section">
+            <div class="card-header">
+              <h3>Household & Lifestyle Preferences</h3>
+            </div>
+            <div class="settings-grid">
+              <div class="form-group">
+                <label for="defaultProfileSelect">Default Household Profile:</label>
+                <select id="defaultProfileSelect">
+                  <option value="General Adult">General Adult</option>
+                  <option value="Child (Under 12)">Child (Under 12)</option>
+                  <option value="Older Adult (65+)">Older Adult (65+)</option>
+                  <option value="Respiratory Sensitivity / Asthma">Respiratory Sensitivity / Asthma</option>
+                  <option value="Pregnancy">Pregnancy</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="unitsSelect">Measurement Units:</label>
+                <select id="unitsSelect">
+                  <option value="metric">Metric (°C, km, μg/m³)</option>
+                  <option value="imperial">Imperial (°F, miles, μg/m³)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="autoRefreshSelect">Data Auto-Refresh Frequency:</label>
+                <select id="autoRefreshSelect">
+                  <option value="300">Every 5 Minutes (Recommended)</option>
+                  <option value="600">Every 10 Minutes</option>
+                  <option value="60">Every 1 Minute (High Frequency)</option>
+                  <option value="0">Manual Refresh Only</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn-primary" id="savePreferencesBtn" style="margin-top: 1rem;">
+              <i class="fa-solid fa-floppy-disk"></i> Save Preferences
+            </button>
+          </div>
+
+          <div class="glass-card settings-section">
+            <div class="card-header">
+              <h3>Supabase Cloud Persistence Design</h3>
+              <span class="badge-sub">Backend Integration</span>
+            </div>
+            <p class="settings-desc">
+              To persist community leaderboards and user tracking across distributed clients, provide your Supabase credentials in <code>backend/.env</code>:
+            </p>
+            <pre class="code-block">SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your_supabase_anon_key</pre>
+            <p class="settings-subtext">
+              When unconfigured, BreatheSafe AI operates in resilient hybrid storage mode using browser localStorage and demo datasets.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Add Family Member Modal -->
+  <div class="modal-backdrop" id="familyModal" style="display:none;">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3>Add Household Member</h3>
+        <button class="modal-close" id="closeFamilyModalBtn">&times;</button>
+      </div>
+      <form id="addFamilyForm">
+        <div class="form-group">
+          <label for="memberNameInput">Name or Nickname:</label>
+          <input type="text" id="memberNameInput" placeholder="e.g. Maya, Grandma Ellen" required>
+        </div>
+        <div class="form-group">
+          <label for="memberTypeSelect">Demographic Profile:</label>
+          <select id="memberTypeSelect" required>
+            <option value="Child (Under 12)">Child (Under 12)</option>
+            <option value="Older Adult (65+)">Older Adult (65+)</option>
+            <option value="Respiratory Sensitivity / Asthma">Respiratory Sensitivity / Asthma</option>
+            <option value="General Adult">General Adult</option>
+            <option value="Pregnancy">Pregnancy</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="memberNotesInput">Specific Sensitivity Notes:</label>
+          <input type="text" id="memberNotesInput" placeholder="e.g. Seasonal allergic rhinitis, mild asthma">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelFamilyModalBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Add Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <!-- Application Script -->
+  <script src="script.js"></script>
+</body>
+</html>
