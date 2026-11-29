@@ -20,6 +20,10 @@ BreatheSafe AI bridges this gap by combining:
 5. **Mobility Emissions Simulation** using documented emission factors.
 
 ---
+## 🔗 Project Links
+
+- **GitHub Repository:** https://github.com/Tiara200718/BreatheSafe-AI
+- **Live Demo:** https://breathesafe-ai-kkfi.onrender.com
 
 ## 🏛️ System Architecture
 
