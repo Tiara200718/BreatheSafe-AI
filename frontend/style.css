@@ -2652,3 +2652,4 @@ select:focus:not(:focus-visible) {
   .main-content.sidebar-expanded { margin-left: 0; }
   .mobile-toggle-btn { display: flex; }
 }
+#sidebar .sidebar-nav { scrollbar-width: none; -ms-overflow-style: none; } #sidebar .sidebar-nav::-webkit-scrollbar { display: none; } 

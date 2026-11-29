@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BreatheSafe AI — Breathe Smarter. Live Healthier.</title>
+  <title>BreatheSafe AI â€” Breathe Smarter. Live Healthier.</title>
   <meta name="description" content="Advanced AI-powered environmental intelligence dashboard for urban air pollution, winter smog alerts, indoor air protection, and sustainable lifestyle alternatives.">
 
   <!-- Favicon SVG -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍃</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>ðŸƒ</text></svg>">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,12 +157,7 @@
           </div>
         </div>
       </header>
-              <option value="Respiratory Sensitivity / Asthma">Asthma / Sensitive</option>
-              <option value="Pregnancy">Pregnancy</option>
-            </select>
-          </div>
-        </div>
-      </header>
+              
 
       <!-- Active Location & Alert Banner -->
       <div class="location-banner">
@@ -170,18 +165,18 @@
           <div class="loc-title">
             <i class="fa-solid fa-location-dot"></i>
             <h1 id="currentLocationName">Chennai, Tamil Nadu, India</h1>
-            <span class="coords-badge" id="currentCoordsLabel">13.08° N, 80.27° E</span>
+            <span class="coords-badge" id="currentCoordsLabel">13.08Â° N, 80.27Â° E</span>
           </div>
           <div class="loc-timestamp">
             <i class="fa-regular fa-clock"></i>
             <span id="lastUpdatedLabel">Updating atmospheric data...</span>
-            <span class="refresh-countdown" id="refreshCountdownLabel">• auto-refresh in 5m</span>
+            <span class="refresh-countdown" id="refreshCountdownLabel">â€¢ auto-refresh in 5m</span>
           </div>
         </div>
         <div class="loc-quick-metrics" id="weatherSnapshot">
           <div class="weather-chip">
             <i class="fa-solid fa-temperature-half"></i>
-            <span id="weatherTemp">--°C</span>
+            <span id="weatherTemp">--Â°C</span>
           </div>
           <div class="weather-chip">
             <i class="fa-solid fa-droplet"></i>
@@ -276,13 +271,13 @@
             </p>
             <div class="quick-prompt-chips">
               <button class="chip-btn" data-prompt="Is it safe for children to play sports outdoors today?" type="button">
-                🏃 Sports safety?
+                ðŸƒ Sports safety?
               </button>
               <button class="chip-btn" data-prompt="What type of mask is required for PM2.5 at this level?" type="button">
-                😷 N95 vs Cloth?
+                ðŸ˜· N95 vs Cloth?
               </button>
               <button class="chip-btn" data-prompt="How should I configure my indoor HEPA purifier right now?" type="button">
-                🏠 Indoor purifiers?
+                ðŸ  Indoor purifiers?
               </button>
             </div>
             <div class="quick-input-box">
@@ -319,7 +314,7 @@
               <button class="chart-tab-btn active" data-pollutant="us_aqi" type="button">US AQI</button>
               <button class="chart-tab-btn" data-pollutant="pm2_5" type="button">PM2.5</button>
               <button class="chart-tab-btn" data-pollutant="pm10" type="button">PM10</button>
-              <button class="chart-tab-btn" data-pollutant="no2" type="button">NO₂</button>
+              <button class="chart-tab-btn" data-pollutant="no2" type="button">NOâ‚‚</button>
               <button class="chart-tab-btn" data-pollutant="ozone" type="button">Ozone</button>
             </div>
           </div>
@@ -364,7 +359,7 @@
 
             <div class="map-inspection-box" id="mapInspectionBox">
               <h4>Selected Coordinates</h4>
-              <p id="inspectCoordsLabel">13.0827° N, 80.2707° E</p>
+              <p id="inspectCoordsLabel">13.0827Â° N, 80.2707Â° E</p>
               <div class="inspect-aqi-stat">
                 <span class="label">Estimated AQI:</span>
                 <span class="val" id="inspectAqiVal">--</span>
@@ -420,7 +415,7 @@
           <!-- Active Context Pill -->
           <div class="chat-context-pill">
             <i class="fa-solid fa-circle-nodes" aria-hidden="true"></i>
-            <span id="chatContextText">Active Context: Chennai (AQI 104 - Moderate/USG) • Profile: General Adult</span>
+            <span id="chatContextText">Active Context: Chennai (AQI 104 - Moderate/USG) â€¢ Profile: General Adult</span>
           </div>
 
           <!-- Message History -->
@@ -447,16 +442,16 @@
           <!-- Suggested Starter Prompts -->
           <div class="chat-suggestions" id="chatSuggestions" role="group" aria-label="Suggested starter questions">
             <button class="prompt-pill" data-prompt="Can I go for an outdoor morning jog with the current AQI?" type="button">
-              🏃 Morning jog safety?
+              ðŸƒ Morning jog safety?
             </button>
             <button class="prompt-pill" data-prompt="What precautions should I take for a toddler in this smog?" type="button">
-              👶 Toddler precautions
+              ðŸ‘¶ Toddler precautions
             </button>
             <button class="prompt-pill" data-prompt="Should I open windows today for ventilation or keep them sealed?" type="button">
-              🪟 Open windows or seal?
+              ðŸªŸ Open windows or seal?
             </button>
             <button class="prompt-pill" data-prompt="Explain why PM2.5 is more dangerous than coarse dust." type="button">
-              🔬 Why is PM2.5 toxic?
+              ðŸ”¬ Why is PM2.5 toxic?
             </button>
           </div>
 
@@ -518,7 +513,7 @@
                 </tr>
                 <tr>
                   <td><strong>Asthma & COPD</strong></td>
-                  <td>Hyper-reactive bronchial airways triggered by PM2.5, SO₂, and NO₂ oxidative stress.</td>
+                  <td>Hyper-reactive bronchial airways triggered by PM2.5, SOâ‚‚, and NOâ‚‚ oxidative stress.</td>
                   <td>US AQI &gt; 75</td>
                   <td>Keep rescue inhaler accessible; wear sealed N95 near traffic; avoid cold smog.</td>
                 </tr>
@@ -604,7 +599,7 @@
               <ul class="room-checklist">
                 <li><i class="fa-solid fa-check text-green"></i> <strong>Exhaust Hood Pre-Activation:</strong> Turn on range hood 1 minute before igniting stoves or heating oils.</li>
                 <li><i class="fa-solid fa-check text-green"></i> <strong>Back Burner Preference:</strong> Back burners capture up to 80% more cooking fumes into range hoods than front burners.</li>
-                <li><i class="fa-solid fa-check text-green"></i> <strong>High-Heat Frying Caution:</strong> Frying oils past smoke point generates acute PM2.5 concentrations exceeding 500 μg/m³.</li>
+                <li><i class="fa-solid fa-check text-green"></i> <strong>High-Heat Frying Caution:</strong> Frying oils past smoke point generates acute PM2.5 concentrations exceeding 500 Î¼g/mÂ³.</li>
               </ul>
             </div>
 
@@ -738,7 +733,7 @@
             <div class="glass-card stat-box highlight-green">
               <div class="stat-icon"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i></div>
               <div class="stat-val" id="simCo2Avoided">2.13 kg</div>
-              <div class="stat-label">Estimated CO₂ Avoided per Trip</div>
+              <div class="stat-label">Estimated COâ‚‚ Avoided per Trip</div>
               <div class="stat-sub" id="simVsSoloNotice">vs Solo Petrol Car (170g/km)</div>
             </div>
 
@@ -746,7 +741,7 @@
               <div class="stat-icon"><i class="fa-solid fa-tree" aria-hidden="true"></i></div>
               <div class="stat-val text-green" id="simTreeDays">35.7</div>
               <div class="stat-label">Tree-Days Equivalent Sequestration</div>
-              <div class="stat-sub">Based on ~59.6g CO₂ absorbed per mature tree/day</div>
+              <div class="stat-sub">Based on ~59.6g COâ‚‚ absorbed per mature tree/day</div>
             </div>
 
             <div class="glass-card stat-box">
@@ -766,7 +761,7 @@
 
           <!-- Comparison Bar Breakdown -->
           <div class="glass-card full-sim-chart-card">
-            <h3>Emissions Comparison (g CO₂ for this trip)</h3>
+            <h3>Emissions Comparison (g COâ‚‚ for this trip)</h3>
             <div class="chart-container" style="height: 240px;">
               <canvas id="simComparisonChart" role="img" aria-label="Bar chart comparing emissions across transport modes"></canvas>
             </div>
@@ -786,7 +781,7 @@
           <div class="tracker-summary-grid">
             <div class="glass-card tracker-stat-card">
               <div class="stat-top">
-                <span class="label">Total CO₂ Avoided</span>
+                <span class="label">Total COâ‚‚ Avoided</span>
                 <i class="fa-solid fa-earth-americas text-green" aria-hidden="true"></i>
               </div>
               <div class="number text-green" id="trackerTotalCo2">38.6 kg</div>
@@ -822,10 +817,10 @@
               <div class="form-group">
                 <label for="actionSelect">Choose Action Completed:</label>
                 <select id="actionSelect">
-                  <option value="metro" data-pts="50" data-co2="2.1">Rode Metro/Train instead of driving (15 km) [+50 pts, ~2.1 kg CO₂]</option>
-                  <option value="bus" data-pts="40" data-co2="1.5">Took Urban Bus instead of driving (10 km) [+40 pts, ~1.5 kg CO₂]</option>
-                  <option value="bicycle" data-pts="45" data-co2="1.7">Cycled or Walked for commute/errand (10 km) [+45 pts, ~1.7 kg CO₂]</option>
-                  <option value="carpool" data-pts="35" data-co2="1.2">Carpool trip with 2+ passengers [+35 pts, ~1.2 kg CO₂]</option>
+                  <option value="metro" data-pts="50" data-co2="2.1">Rode Metro/Train instead of driving (15 km) [+50 pts, ~2.1 kg COâ‚‚]</option>
+                  <option value="bus" data-pts="40" data-co2="1.5">Took Urban Bus instead of driving (10 km) [+40 pts, ~1.5 kg COâ‚‚]</option>
+                  <option value="bicycle" data-pts="45" data-co2="1.7">Cycled or Walked for commute/errand (10 km) [+45 pts, ~1.7 kg COâ‚‚]</option>
+                  <option value="carpool" data-pts="35" data-co2="1.2">Carpool trip with 2+ passengers [+35 pts, ~1.2 kg COâ‚‚]</option>
                   <option value="hepa_sanctuary" data-pts="30" data-co2="0.3">Created sealed clean air bedroom sanctuary [+30 pts]</option>
                   <option value="stove_vent" data-pts="20" data-co2="0.1">Used range hood exhaust during all cooking [+20 pts]</option>
                 </select>
@@ -846,7 +841,7 @@
           <div class="tracker-history-grid">
             <div class="glass-card chart-card">
               <h3>Weekly Avoided Emissions Trajectory</h3>
-              <p class="chart-subtitle">7-Day rolling log of estimated CO₂ preserved (kg)</p>
+              <p class="chart-subtitle">7-Day rolling log of estimated COâ‚‚ preserved (kg)</p>
               <div class="chart-container" style="height: 220px;">
                 <canvas id="weeklyProgressChart" role="img" aria-label="7-Day rolling log of avoided emissions chart"></canvas>
               </div>
@@ -897,7 +892,7 @@
                     <th>Contributor</th>
                     <th>City</th>
                     <th>Badge</th>
-                    <th>CO₂ Avoided</th>
+                    <th>COâ‚‚ Avoided</th>
                     <th>Points</th>
                   </tr>
                 </thead>
@@ -954,8 +949,8 @@
               <div class="form-group">
                 <label for="unitsSelect">Measurement Units:</label>
                 <select id="unitsSelect">
-                  <option value="metric">Metric (°C, km, μg/m³)</option>
-                  <option value="imperial">Imperial (°F, miles, μg/m³)</option>
+                  <option value="metric">Metric (Â°C, km, Î¼g/mÂ³)</option>
+                  <option value="imperial">Imperial (Â°F, miles, Î¼g/mÂ³)</option>
                 </select>
               </div>
 
@@ -1039,3 +1034,4 @@ SUPABASE_KEY=your_supabase_anon_key</pre>
   <script src="script.js"></script>
 </body>
 </html>
+
